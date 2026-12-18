@@ -1,12 +1,12 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 
-[English](README.md)　·　[한국어](README.ko.md)　·　[简体中文](README.zh-CN.md)　·　**日本語**
+[한국어](README.md)　·　[English](README.en.md)　·　**日本語**　·　[简体中文](README.zh-CN.md)
 
 ![V-Model Skill · 目標から検証可能な設計へ](docs/images/banner.ja.svg)
 
 **実現したいことを伝えると、AI が重要な判断を一緒に整理し、実装の順序と各段階の確かめ方を 1 つの `design.md` にまとめます。**
 
-[使い始める](#使い始める) · [インストール](#インストール) · [設計例](examples/handover.ja.md) · [チェックツール](#検証)　|　`v1.2.0` · [MPL-2.0](LICENSE)
+[使い始める](#使い始める) · [インストール](#インストール) · [設計例](examples/handover.ja.md) · [チェックツール](#検証)　|　[v1.2.0](https://github.com/GIY0201/V-model-skill/releases/tag/v1.2.0) · [MPL-2.0](LICENSE)
 
 アプリ単体でも、センサー・ファームウェア・ソフトウェアを組み合わせたシステムでも、同じスキルを使えます。GitHub Spec Kit をインストールせずに、普段のチャットで始められます。
 
@@ -58,8 +58,10 @@
 
 **コーディングエージェント**ではプロジェクト内に配置します。
 
-1. このリポジトリで **Code → Download ZIP** を選び、ダウンロードしたファイルを展開します。リリースに `plan-system-development-v1.2.0.zip` があれば、そちらも使えます。
+1. インストール用の [plan-system-development-v1.2.0.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.2.0/plan-system-development-v1.2.0.zip) をダウンロードして展開します。サンプルとテストも必要な場合は、[このバージョンのソースコード](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.2.0.zip)を入手してください。
 2. `plan-system-development/` フォルダー全体を次のいずれかの場所にコピーします。既存のものを置き換える場合は、ローカルの変更を先に確認してください。
+
+[最新リリース](https://github.com/GIY0201/V-model-skill/releases/latest) · [リリース履歴](https://github.com/GIY0201/V-model-skill/releases)
 
 | ツール | プロジェクトのルートから見た配置先 |
 | --- | --- |
@@ -113,6 +115,10 @@ python3 plan-system-development/scripts/check_design.py examples/handover.ja.md 
 韓国語の資料 · [チェック形式](plan-system-development/references/checks.md) · [記録のひな型](plan-system-development/assets/design-record.md) · [実行と引き継ぎ](plan-system-development/references/execution-modes.md)
 
 </details>
+
+## 貢献者
+
+[@GIY0201](https://github.com/GIY0201) · [貢献者一覧](https://github.com/GIY0201/V-model-skill/graphs/contributors)
 
 ## ライセンス
 

@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 
-[← README로 돌아가기](../README.ko.md)
+[← README로 돌아가기](../README.md)
 
 # 카페 주문 인계
 

@@ -10,7 +10,7 @@ from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "plan-system-development"
-LANGUAGES = {"en": "README.md", "ko": "README.ko.md",
+LANGUAGES = {"en": "README.en.md", "ko": "README.md",
              "zh-CN": "README.zh-CN.md", "ja": "README.ja.md"}
 
 
@@ -72,15 +72,35 @@ class PublicExamples(unittest.TestCase):
                 for url in links:
                     if url.startswith("https://"):
                         continue
-                    if url.startswith("#"):
-                        headings = re.findall(r"^## (.+)$", doc.read_text(encoding="utf-8"), re.M)
-                        self.assertIn(url[1:], [h.lower() for h in headings])
-                        continue
-                    path = (doc.parent / url).resolve()
+                    filename, _, fragment = url.partition("#")
+                    path = (doc.parent / filename).resolve() if filename else doc
                     self.assertIn(ROOT, path.parents)
                     self.assertTrue(path.is_file(), str(path))
+                    if fragment:
+                        headings = re.findall(r"^## (.+)$", path.read_text(encoding="utf-8"), re.M)
+                        self.assertIn(fragment, [h.lower() for h in headings])
                 if doc.name in LANGUAGES.values():
                     self.assertTrue(set(LANGUAGES.values()) - {doc.name} <= set(links))
+
+    def test_release_links_and_contributors(self):
+        source = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        version = re.search(r'^  version: "(\d+\.\d+\.\d+)"$', source, re.M)
+        self.assertIsNotNone(version)
+        tag = "v" + version.group(1)
+        repo = "https://github.com/GIY0201/V-model-skill"
+        releases = repo + "/releases"
+        for lang, readme in LANGUAGES.items():
+            with self.subTest(language=lang):
+                doc = (ROOT / readme).read_text(encoding="utf-8")
+                links = re.findall(r"\]\((https://[^)]+)\)", doc)
+                self.assertIn(f"{releases}/tag/{tag}", links)
+                self.assertIn(f"{releases}/download/{tag}/{SKILL.name}-{tag}.zip", links)
+                self.assertIn(f"{repo}/archive/refs/tags/{tag}.zip", links)
+                self.assertIn(releases, links)
+                self.assertIn(releases + "/latest", links)
+                self.assertIn(repo + "/graphs/contributors", links)
+                example = ROOT / f"examples/handover.{lang}.md"
+                self.assertIn(f"](../{readme})", example.read_text(encoding="utf-8"))
 
     def test_localized_workflows(self):
         baseline = None

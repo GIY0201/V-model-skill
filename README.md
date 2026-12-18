@@ -1,119 +1,122 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 
-**English**　·　[한국어](README.ko.md)　·　[简体中文](README.zh-CN.md)　·　[日本語](README.ja.md)
+**한국어**　·　[English](README.en.md)　·　[日本語](README.ja.md)　·　[简体中文](README.zh-CN.md)
 
-![V-Model Skill · From a goal to a testable design](docs/images/banner.en.svg)
+![V-Model Skill · 목표에서 검증 가능한 설계까지](docs/images/banner.ko.svg)
 
-**Describe the outcome you need. Your AI asks about the decisions that matter, then records what to build first and how to verify each step in `design.md`.**
+**목표를 말하면 AI가 중요한 결정을 묻고, 무엇부터 만들지와 각 단계에서 어떻게 확인할지를 하나의 `design.md`에 정리합니다.**
 
-[Quick start](#start) · [Installation](#installation) · [Example design](examples/handover.en.md) · [Checker](#verification)　|　`v1.2.0` · [MPL-2.0](LICENSE)
+[바로 시작](#시작하기) · [설치](#설치) · [설계 예제](examples/handover.ko.md) · [검사기](#검증)　|　[v1.2.0](https://github.com/GIY0201/V-model-skill/releases/tag/v1.2.0) · [MPL-2.0](LICENSE)
 
-One skill works for a standalone app or a system that combines sensors, firmware, and software. You can start in a chat without installing GitHub Spec Kit.
+앱 하나부터 센서·펌웨어·앱이 연결된 시스템까지 같은 스킬을 씁니다. GitHub Spec Kit 설치 없이 일반 채팅에서 시작할 수 있습니다.
 
-## Start
+## 시작하기
 
-Attach [SKILL.md](plan-system-development/SKILL.md) or paste its contents into your chat. If your coding agent already has the [skill installed](#installation), go straight to the prompt.
+[SKILL.md](plan-system-development/SKILL.md)를 대화에 첨부하거나 본문을 붙여 넣은 뒤 아래처럼 요청하세요. 코딩 에이전트에 [설치](#설치)했다면 바로 요청해도 됩니다.
 
 ```text
-Our baristas sometimes use old orders
-after a shift change. Help us avoid that.
-Start with the design only.
-Ask me about key decisions, then suggest
-what to build first and how to test it.
-Please reply in English.
+교대할 때 직원이 변경 전 주문을 보고
+음료를 만드는 실수를 줄이고 싶어.
+지금은 설계만 해 줘.
+중요한 선택은 나와 상의하고,
+구현 순서와 단계별 합격 기준을 제안해 줘.
 ```
 
-**A question that changes the design**　“How late can a customer change an order?”
+**AI가 먼저 확인할 질문**　“손님은 언제까지 주문을 바꿀 수 있나요?”
 
-Suppose customers can make changes right up until preparation begins. Checking the order when the screen opens leaves a gap. The proposed design **checks the version again when the barista starts the drink**.
+답이 “음료를 만들기 직전까지”라면 교대 화면을 열 때만 주문을 확인하면 이후 변경을 놓칠 수 있습니다. 그래서 **제조 시작 시점에 주문 버전을 다시 확인**하는 설계를 제안합니다.
 
-![Café example. G-01 checks the drink served, R-01 blocks an outdated order, I-01 prompts for confirmation and D-01 leaves state unchanged after a mismatch.](docs/images/v-model.en.svg)
+![카페 인계 사례. 목표 G-01은 실제 아이스 음료를 만드는지, 요구 R-01은 이전 주문을 차단하는지, 인터페이스 I-01은 변경을 다시 확인하는지, 결정 D-01은 불일치 시 상태를 유지하는지 검증합니다.](docs/images/v-model.ko.svg)
 
-Read each row from left to right. The V-model pairs a design decision with a check while you still have time to change the design.
+V모델은 설계할 때 그 결정을 어떻게 확인할지도 정합니다. 그림의 왼쪽에서 오른쪽으로 한 줄씩 읽어 보세요.
 
-| Design record | What the team would do |
+| 설계 기록 | 이 예제에서 정한 내용 |
 | --- | --- |
-| **Goal** · `G-01` | The next barista prepares the customer’s final order. |
-| **Build order** · `M-01 → M-02` | Implement the server’s version check, then connect the screen and handle changes. |
-| **Use check** · `V-01` | Change a hot drink to iced before handover. Watch whether the next barista actually makes it iced. |
+| **목표** · `G-01` | 교대 직원이 손님의 최종 주문대로 음료를 만든다. |
+| **구현 순서** · `M-01 → M-02` | 서버에서 버전을 확인하고, 그다음 주문 화면에 재확인 절차를 연결한다. |
+| **사용 확인** · `V-01` | 손님이 따뜻한 음료를 아이스로 바꾼 뒤 교대한다. 다음 직원이 실제로 아이스 음료를 만드는지 확인한다. |
 
-[Explore the full record and all five checks →](examples/handover.en.md)
+[전체 설계 기록과 시험 5개 보기 →](examples/handover.ko.md)
 
 <details>
-<summary><strong>What changes when hardware is involved?</strong></summary>
+<summary><strong>하드웨어가 연결되면 무엇이 달라지나요?</strong></summary>
 
-In an irrigation system, a visual check may be enough for a display color. A pump that could overflow a tank needs a closer look at how it might fail.
+자동 급수기를 예로 들면, 화면 색상은 눈으로 확인할 수 있습니다. 물이 넘칠 위험이 있는 펌프 제어는 고장 원인과 영향까지 살펴봅니다.
 
-- **Controller** — Simulate a lost sensor signal and check that the controller cancels the run request.
-- **Physical device** — Measure whether water actually stops flowing after the command. Leave this test open if the pump is unavailable.
-- **Change impact** — If the sensor changes units, revisit conversions, thresholds, and related tests. Keep unrelated screen styling intact.
+- **제어기** — 센서 신호가 끊겼을 때 구동 요청이 해제되는지 모의 입력으로 확인합니다.
+- **실제 장치** — 정지 명령 뒤에 정말 물이 멎는지 측정합니다. 펌프가 없으면 실물 시험은 보류합니다.
+- **변경** — 센서 단위가 바뀌면 변환식과 임곗값, 관련 시험을 다시 확인합니다. 독립적인 화면 서식은 유지합니다.
 
-[Design depth and failure analysis examples in Korean](plan-system-development/references/design-workflow.md)
+[기능별 설계 깊이와 고장 분석 사례](plan-system-development/references/design-workflow.md)
 
 </details>
 
-## Installation
+## 설치
 
-**For chat**, follow [Start](#start). Python is optional. To resume elsewhere, bring the skill instructions and the latest design record.
+**일반 채팅**에서는 위의 [시작하기](#시작하기)만 따라 하세요. Python은 선택 사항입니다. 다른 대화에서 재개할 때는 스킬 본문과 최신 설계 기록을 함께 전달합니다.
 
-**For coding agents**, install the folder in your project.
+**코딩 에이전트**에서는 다음 순서로 설치합니다.
 
-1. Choose **Code → Download ZIP** and extract the archive. If a release offers `plan-system-development-v1.2.0.zip`, you can use that smaller package.
-2. Copy the entire `plan-system-development/` folder into one of the locations below. Check for local edits before replacing an existing installation.
+1. 설치용 [plan-system-development-v1.2.0.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.2.0/plan-system-development-v1.2.0.zip)을 내려받아 압축을 풉니다. 예제와 테스트까지 필요하면 [이 버전의 소스 코드](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.2.0.zip)를 받으세요.
+2. `plan-system-development/` 폴더 전체를 작업할 프로젝트에 복사합니다. 기존 설치본이 있다면 로컬 수정 사항을 먼저 확인하세요.
 
-| Tool | Final path from the project root |
+[최신 릴리스](https://github.com/GIY0201/V-model-skill/releases/latest) · [버전 이력](https://github.com/GIY0201/V-model-skill/releases)
+
+| 도구 | 프로젝트 루트 기준 최종 경로 |
 | --- | --- |
 | [Codex](https://learn.chatgpt.com/docs/build-skills) | `.agents/skills/plan-system-development/` |
 | [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/plan-system-development/` |
 | [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `.gemini/skills/plan-system-development/` |
 
-Start a new session and ask, “Use `plan-system-development` to design the café handover.” If the skill is missing, check that `SKILL.md` sits directly inside the destination folder and review the project’s trust settings.
+새 세션을 열고 “`plan-system-development`로 카페 주문 인계 과정을 설계해 줘”라고 요청하세요. 스킬이 보이지 않으면 위 경로 바로 아래에 `SKILL.md`가 있는지와 프로젝트 신뢰 설정을 확인합니다.
 
-The instructions and default checker messages are in Korean. Request your preferred response language in chat or use `--json` for structured results.
+## 진행 방식
 
-## Working with the plan
-
-| To do this | Ask your AI |
+| 원하는 작업 | 이어서 보낼 요청 |
 | --- | --- |
-| Review each step | “Implement only the first step. Show the test results and stop.” |
-| Work toward the goal | “Check each step within the agreed scope. Continue independent work if blocked. Stop before deployment.” |
-| Review a change | “The order cutoff changed. Which decisions and tests should we revisit?” |
+| 한 단계씩 검토 | “첫 단계만 구현하고 시험 결과를 보여 준 뒤 멈춰 줘.” |
+| 목표까지 진행 | “합의한 범위에서 단계마다 검증해 줘. 막히면 독립 작업을 이어 가고 배포 전에는 멈춰 줘.” |
+| 변경 영향 검토 | “주문 수정 마감이 바뀌었어. 다시 봐야 할 결정과 시험을 찾아 줘.” |
 
-If the AI cannot write files, ask for Markdown. Keep open questions, approved actions, and tests that could not run in the record when switching tools.
+파일을 쓸 수 없으면 설계 기록을 Markdown으로 받습니다. 다른 AI에 넘길 때도 미결 질문, 승인 범위와 실행하지 못한 시험을 함께 남깁니다.
 
-## Verification
+## 검증
 
-Check **whether tests are linked to the design** and **whether they passed** separately. The optional checker uses the Python 3.9+ standard library.
+**설계에 시험이 연결됐는지**와 **그 시험을 통과했는지**를 나눠 확인합니다. Python 3.9 이상이면 추가 패키지 없이 실행할 수 있습니다.
 
-Run each command from the **repository root** with the [café example](examples/handover.en.md). The smaller skill package omits examples. With the Windows Python launcher, use `py -3` in place of `python3`.
+[카페 예제](examples/handover.ko.md)가 있는 **저장소 루트**에서 두 명령을 각각 실행하세요. 설치용 ZIP에는 예제가 없습니다. Windows Python 런처를 쓴다면 `python3` 대신 `py -3`을 사용하세요.
 
 ```sh
-python3 plan-system-development/scripts/check_design.py examples/handover.en.md
-python3 plan-system-development/scripts/check_design.py examples/handover.en.md --final
+python3 plan-system-development/scripts/check_design.py examples/handover.ko.md
+python3 plan-system-development/scripts/check_design.py examples/handover.ko.md --final
 ```
 
-| Check | Expected result | Why |
+| 검사 | 예제 결과 | 이유 |
 | --- | --- | --- |
-| Default | **Pass** `0` | The design is linked to its tests. |
-| `--final` | **On hold** `1` | All five required tests are still pending. |
+| 기본 | **통과** `0` | 요구와 시험이 연결돼 있습니다. |
+| `--final` | **보류** `1` | 필수 시험 5개 모두 아직 실행 기록이 없습니다. |
 
 <details>
-<summary><strong>Inspect a change or match JUnit results</strong></summary>
+<summary><strong>변경 영향과 JUnit 시험 결과 확인하기</strong></summary>
 
-Mark `R-01` as changed to see which decisions and checks need review.
+`R-01`이 바뀌었다고 가정해 재검토할 항목을 찾습니다.
 
 ```sh
-python3 plan-system-development/scripts/check_design.py examples/handover.en.md --changed R-01
+python3 plan-system-development/scripts/check_design.py examples/handover.ko.md --changed R-01
 ```
 
-Use `--previous` to compare records, `--junit` to match results by project, build, environment, and criteria revision, or `--json` for automation. Invalid input returns `2`.
+`--previous`로 두 기록을 비교하고, `--junit`으로 프로젝트·빌드·환경·기준이 맞는 시험 결과를 연결합니다. `--json`은 도구 연동에 사용합니다. 입력 형식 오류는 종료 코드 `2`입니다.
 
-The checker reads the `vmodel` block. Review the original request for missing requirements, confirm the tests measure the intended outcome, and obtain any necessary user acceptance separately.
+검사기는 문서의 `vmodel` 블록을 읽습니다. 원래 요청이 빠지지 않았는지, 시험이 실제 목표를 입증하는지, 필요한 사용자 인수를 받았는지는 별도로 확인하세요.
 
-Further reading in Korean · [Checker format](plan-system-development/references/checks.md) · [Record template](plan-system-development/assets/design-record.md) · [Execution and handover](plan-system-development/references/execution-modes.md)
+[검사 형식과 명령](plan-system-development/references/checks.md) · [설계 양식](plan-system-development/assets/design-record.md) · [실행과 인계 사례](plan-system-development/references/execution-modes.md)
 
 </details>
 
-## License
+## 기여자 (Contributors)
 
-The skill, checker, tests, documentation, examples, and diagrams in `v-model-skill` are licensed under the [Mozilla Public License 2.0](LICENSE) (MPL-2.0). The [installable skill](plan-system-development/LICENSE) includes a copy of the license.
+[@GIY0201](https://github.com/GIY0201) · [전체 기여 이력](https://github.com/GIY0201/V-model-skill/graphs/contributors)
+
+## 라이선스
+
+`v-model-skill`의 스킬, 검사기, 테스트, 문서, 예제와 그림에는 [Mozilla Public License 2.0](LICENSE)이 적용됩니다. 설치용 스킬 폴더에도 [라이선스 원문](plan-system-development/LICENSE)을 포함했습니다.

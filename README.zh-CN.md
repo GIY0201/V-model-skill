@@ -1,12 +1,12 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 
-[English](README.md)　·　[한국어](README.ko.md)　·　**简体中文**　·　[日本語](README.ja.md)
+[한국어](README.md)　·　[English](README.en.md)　·　[日本語](README.ja.md)　·　**简体中文**
 
 ![V-Model Skill · 从目标到可验证的设计](docs/images/banner.zh-CN.svg)
 
 **说出你想实现的目标。AI 会先和你确认关键决策，再把开发顺序和每一步的验证方法写进同一份 `design.md`。**
 
-[快速开始](#快速开始) · [安装](#安装) · [设计示例](examples/handover.zh-CN.md) · [检查工具](#验证)　|　`v1.2.0` · [MPL-2.0](LICENSE)
+[快速开始](#快速开始) · [安装](#安装) · [设计示例](examples/handover.zh-CN.md) · [检查工具](#验证)　|　[v1.2.0](https://github.com/GIY0201/V-model-skill/releases/tag/v1.2.0) · [MPL-2.0](LICENSE)
 
 同一个技能既能用于开发独立应用，也能用于设计由传感器、固件和软件组成的系统。无需安装 GitHub Spec Kit，在普通对话中就能开始。
 
@@ -56,8 +56,10 @@
 
 **编程助手**可以在项目内安装。
 
-1. 在本仓库选择 **Code → Download ZIP**，下载后解压。如果发布页提供 `plan-system-development-v1.2.0.zip`，也可以直接使用这个精简包。
+1. 下载并解压安装包 [plan-system-development-v1.2.0.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.2.0/plan-system-development-v1.2.0.zip)。如需示例和测试，请下载[此版本的源代码](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.2.0.zip)。
 2. 将整个 `plan-system-development/` 文件夹复制到下列一个位置。替换现有版本前，请先检查本地修改。
+
+[最新版本](https://github.com/GIY0201/V-model-skill/releases/latest) · [版本历史](https://github.com/GIY0201/V-model-skill/releases)
 
 | 工具 | 相对于项目根目录的最终位置 |
 | --- | --- |
@@ -111,6 +113,10 @@ python3 plan-system-development/scripts/check_design.py examples/handover.zh-CN.
 韩文资料 · [检查格式](plan-system-development/references/checks.md) · [记录模板](plan-system-development/assets/design-record.md) · [执行与移交](plan-system-development/references/execution-modes.md)
 
 </details>
+
+## 贡献者
+
+[@GIY0201](https://github.com/GIY0201) · [全部贡献者](https://github.com/GIY0201/V-model-skill/graphs/contributors)
 
 ## 许可证
 
