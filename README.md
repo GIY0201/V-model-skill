@@ -1,0 +1,119 @@
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+
+**English**　·　[한국어](README.ko.md)　·　[简体中文](README.zh-CN.md)　·　[日本語](README.ja.md)
+
+![V-Model Skill · From a goal to a testable design](docs/images/banner.en.svg)
+
+**Describe the outcome you need. Your AI asks about the decisions that matter, then records what to build first and how to verify each step in `design.md`.**
+
+[Quick start](#start) · [Installation](#installation) · [Example design](examples/handover.en.md) · [Checker](#verification)　|　`v1.2.0` · [MPL-2.0](LICENSE)
+
+One skill works for a standalone app or a system that combines sensors, firmware, and software. You can start in a chat without installing GitHub Spec Kit.
+
+## Start
+
+Attach [SKILL.md](plan-system-development/SKILL.md) or paste its contents into your chat. If your coding agent already has the [skill installed](#installation), go straight to the prompt.
+
+```text
+Our baristas sometimes use old orders
+after a shift change. Help us avoid that.
+Start with the design only.
+Ask me about key decisions, then suggest
+what to build first and how to test it.
+Please reply in English.
+```
+
+**A question that changes the design**　“How late can a customer change an order?”
+
+Suppose customers can make changes right up until preparation begins. Checking the order when the screen opens leaves a gap. The proposed design **checks the version again when the barista starts the drink**.
+
+![Café example. G-01 checks the drink served, R-01 blocks an outdated order, I-01 prompts for confirmation and D-01 leaves state unchanged after a mismatch.](docs/images/v-model.en.svg)
+
+Read each row from left to right. The V-model pairs a design decision with a check while you still have time to change the design.
+
+| Design record | What the team would do |
+| --- | --- |
+| **Goal** · `G-01` | The next barista prepares the customer’s final order. |
+| **Build order** · `M-01 → M-02` | Implement the server’s version check, then connect the screen and handle changes. |
+| **Use check** · `V-01` | Change a hot drink to iced before handover. Watch whether the next barista actually makes it iced. |
+
+[Explore the full record and all five checks →](examples/handover.en.md)
+
+<details>
+<summary><strong>What changes when hardware is involved?</strong></summary>
+
+In an irrigation system, a visual check may be enough for a display color. A pump that could overflow a tank needs a closer look at how it might fail.
+
+- **Controller** — Simulate a lost sensor signal and check that the controller cancels the run request.
+- **Physical device** — Measure whether water actually stops flowing after the command. Leave this test open if the pump is unavailable.
+- **Change impact** — If the sensor changes units, revisit conversions, thresholds, and related tests. Keep unrelated screen styling intact.
+
+[Design depth and failure analysis examples in Korean](plan-system-development/references/design-workflow.md)
+
+</details>
+
+## Installation
+
+**For chat**, follow [Start](#start). Python is optional. To resume elsewhere, bring the skill instructions and the latest design record.
+
+**For coding agents**, install the folder in your project.
+
+1. Choose **Code → Download ZIP** and extract the archive. If a release offers `plan-system-development-v1.2.0.zip`, you can use that smaller package.
+2. Copy the entire `plan-system-development/` folder into one of the locations below. Check for local edits before replacing an existing installation.
+
+| Tool | Final path from the project root |
+| --- | --- |
+| [Codex](https://learn.chatgpt.com/docs/build-skills) | `.agents/skills/plan-system-development/` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/plan-system-development/` |
+| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `.gemini/skills/plan-system-development/` |
+
+Start a new session and ask, “Use `plan-system-development` to design the café handover.” If the skill is missing, check that `SKILL.md` sits directly inside the destination folder and review the project’s trust settings.
+
+The instructions and default checker messages are in Korean. Request your preferred response language in chat or use `--json` for structured results.
+
+## Working with the plan
+
+| To do this | Ask your AI |
+| --- | --- |
+| Review each step | “Implement only the first step. Show the test results and stop.” |
+| Work toward the goal | “Check each step within the agreed scope. Continue independent work if blocked. Stop before deployment.” |
+| Review a change | “The order cutoff changed. Which decisions and tests should we revisit?” |
+
+If the AI cannot write files, ask for Markdown. Keep open questions, approved actions, and tests that could not run in the record when switching tools.
+
+## Verification
+
+Check **whether tests are linked to the design** and **whether they passed** separately. The optional checker uses the Python 3.9+ standard library.
+
+Run each command from the **repository root** with the [café example](examples/handover.en.md). The smaller skill package omits examples. With the Windows Python launcher, use `py -3` in place of `python3`.
+
+```sh
+python3 plan-system-development/scripts/check_design.py examples/handover.en.md
+python3 plan-system-development/scripts/check_design.py examples/handover.en.md --final
+```
+
+| Check | Expected result | Why |
+| --- | --- | --- |
+| Default | **Pass** `0` | The design is linked to its tests. |
+| `--final` | **On hold** `1` | All five required tests are still pending. |
+
+<details>
+<summary><strong>Inspect a change or match JUnit results</strong></summary>
+
+Mark `R-01` as changed to see which decisions and checks need review.
+
+```sh
+python3 plan-system-development/scripts/check_design.py examples/handover.en.md --changed R-01
+```
+
+Use `--previous` to compare records, `--junit` to match results by project, build, environment, and criteria revision, or `--json` for automation. Invalid input returns `2`.
+
+The checker reads the `vmodel` block. Review the original request for missing requirements, confirm the tests measure the intended outcome, and obtain any necessary user acceptance separately.
+
+Further reading in Korean · [Checker format](plan-system-development/references/checks.md) · [Record template](plan-system-development/assets/design-record.md) · [Execution and handover](plan-system-development/references/execution-modes.md)
+
+</details>
+
+## License
+
+The skill, checker, tests, documentation, examples, and diagrams in `v-model-skill` are licensed under the [Mozilla Public License 2.0](LICENSE) (MPL-2.0). The [installable skill](plan-system-development/LICENSE) includes a copy of the license.

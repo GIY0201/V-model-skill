@@ -1,0 +1,413 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MPL-2.0
+"""Read one vmodel JSON fence, report trace gaps, impacts and effective verdicts."""
+import argparse
+from collections import defaultdict, deque
+import hashlib
+import json
+from pathlib import Path
+import re
+import sys
+from xml.etree import ElementTree as ET
+
+FENCE = re.compile(r"^```vmodel[ \t]*\r?\n(.*?)^```[ \t]*\r?$", re.M | re.S)
+ID = re.compile(r"[GRDIMHV]-[A-Za-z0-9][A-Za-z0-9_-]*")
+LEVEL = {"G": "use", "R": "system", "I": "integration", "D": "unit"}
+# References point to prerequisites, except that interfaces link both ends.
+ALLOWED = {"G": "", "R": "G", "D": "RDI", "I": "D", "M": "DIM",
+           "V": "GRDIMH", "H": "DRI"}
+EXTRA = {"D": {"component", "deep"}, "H": {"cause", "effect", "control", "residual", "open"},
+         "V": {"level", "need", "case", "target", "env", "basis"}}
+STATES = {"pass", "fail", "blocked", "skipped", "pending", "stale", "conflict"}
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def string(value):
+    return isinstance(value, str) and bool(value.strip()) and value.strip() == value
+
+
+def known(value):
+    return string(value) and value.casefold() not in {
+        "?", "-", "—", "unknown", "tbd", "todo", "tba", "none", "null", "n/a",
+        "미정", "미확인", "미결", "미확정", "없음",
+    }
+
+
+def unique(pairs):
+    result = {}
+    for key, value in pairs:
+        require(key not in result, f"중복 키 또는 ID {key}")
+        result[key] = value
+    return result
+
+
+def fields(obj, allowed, context):
+    require(isinstance(obj, dict), f"{context} 객체 필요")
+    unknown = sorted(set(obj) - set(allowed))
+    require(not unknown, f"{context} 알 수 없는 필드 {unknown}")
+
+
+def read_record(path):
+    raw = path.read_bytes().decode("utf-8-sig")
+    matches = list(FENCE.finditer(raw))
+    require(len(matches) == 1 and len(re.findall(r"^```vmodel\b", raw, re.M)) == 1,
+            "vmodel 블록 1개 필요. 기존 기록은 원문과 대조해 수동 검사하거나 변환하세요.")
+    match = matches[0]
+    doc = json.loads(match[1], object_pairs_hook=unique)
+    fields(doc, ("project", "rev", "target", "env", "items", "results", "retired", "history"), "기록")
+    for key in ("project", "rev", "target", "env"):
+        require(string(doc.get(key)), f"{key} 문자열 필요")
+    items = doc.get("items")
+    require(isinstance(items, dict), "items 객체 필요")
+    retired = doc.get("retired", [])
+    require(isinstance(retired, list) and all(isinstance(k, str) and ID.fullmatch(k)
+            for k in retired) and len(set(retired)) == len(retired), "retired ID 배열 오류")
+    require(not set(retired).intersection(items), "철회 ID 재사용")
+    require(isinstance(doc.get("history", []), list), "history 배열 필요")
+    cases = set()
+    for key, item in items.items():
+        require(ID.fullmatch(key), f"ID 형식 오류 {key}")
+        kind = key[0]
+        fields(item, {"text", "refs"} | EXTRA.get(kind, set()), key)
+        refs = item.get("refs", [])
+        require(isinstance(refs, list) and all(isinstance(r, str) and ID.fullmatch(r)
+                for r in refs) and len(set(refs)) == len(refs), f"{key} refs ID 배열 오류")
+        for field, value in item.items():
+            if field in ("component", "deep", "open"):
+                require(type(value) is bool, f"{key} {field} 불리언 필요")
+            elif field != "refs":
+                require(string(value), f"{key} {field} 빈 값 또는 문자열 형식 오류")
+        if kind == "V":
+            require(item.get("need", "required") in ("required", "proposed", "optional"),
+                    f"{key} need 오류")
+            require(item.get("level") in LEVEL.values(), f"{key} level 오류")
+            if "case" in item:
+                case = item["case"]
+                require(case.count("#") == 1 and all(map(string, case.split("#")))
+                        and case not in cases, f"{key} 시험 매핑 중복 또는 형식 오류")
+                cases.add(case)
+    results = doc.get("results", {})
+    require(isinstance(results, dict), "results 객체 필요")
+    for key, evidence in results.items():
+        require(key in items and key.startswith("V-"), f"대상 없는 현행 판정 {key}")
+        fields(evidence, ("status", "source", "target", "env", "basis"), key)
+        require(all(map(string, evidence.values())) and evidence.get("status") in STATES,
+                f"{key} 판정 형식 오류")
+    return doc, raw, match.span(1)
+
+
+def expectation(doc, item):
+    return {"target": item.get("target", doc["target"]), "env": item.get("env", doc["env"]),
+            "basis": item.get("basis", doc["rev"])}
+
+
+def status(doc, key, evidence):
+    state = evidence.get("status", "pending")
+    if state in ("pass", "fail"):
+        expected = expectation(doc, doc["items"][key])
+        if (not known(evidence.get("source")) or not known(doc["project"])
+                or any(not known(v) or evidence.get(k) != v for k, v in expected.items())):
+            return "stale"
+    return state
+
+
+def inspect(doc):
+    items = doc["items"]
+    errors = []
+    children = defaultdict(set)
+    by_type = defaultdict(set)
+    for key, item in items.items():
+        kind, refs = key[0], item.get("refs", [])
+        by_type[kind].add(key)
+        if not known(item.get("text")):
+            errors.append(f"{key} 설명 또는 판정 기준 누락")
+        for ref in refs:
+            if ref not in items or ref == key or ref[0] not in ALLOWED[kind]:
+                errors.append(f"{key} 잘못된 연결 {ref}")
+            else:
+                children[ref].add(key)
+        parents = {r[0] for r in refs if r in items}
+        needed = {"R": "G", "D": "R", "M": "D"}.get(kind)
+        if needed and needed not in parents:
+            errors.append(f"{key} 상위 {needed} 연결 누락")
+        if kind == "I" and sum(r.startswith("D-") and r in items for r in refs) != 2:
+            errors.append(f"{key} 인터페이스 양끝 D 두 개 필요")
+        if kind == "H":
+            for field in EXTRA["H"] - {"open"}:
+                if not known(item.get(field)):
+                    errors.append(f"{key} 고장 분석 {field} 누락")
+            if not parents:
+                errors.append(f"{key} 위험 대상 누락")
+        if kind == "V":
+            levels = {LEVEL[p] for p in parents if p in LEVEL}
+            if levels != {item["level"]} and not (not levels and parents.intersection("MH")):
+                errors.append(f"{key} 검증 수준과 대상 불일치")
+    for kind in "GRDMV":
+        if not by_type[kind]:
+            errors.append(f"{kind} 항목 없음")
+    matrix = []
+    for key, item in sorted(items.items()):
+        kind = key[0]
+        linked = sorted(children[key])
+        if kind in "GRD":
+            child = {"G": "R", "R": "D", "D": "M"}[kind]
+            if not any(c[0] == child for c in linked):
+                errors.append(f"{key} 하위 {child} 연결 누락")
+        tests = [c for c in linked if c[0] == "V"]
+        if item.get("deep") and not any(c[0] == "H" for c in linked):
+            errors.append(f"{key} 심층 고장 분석 H 누락")
+        required = [v for v in tests if items[v].get("need") != "optional"
+                    and (kind not in LEVEL or items[v]["level"] == LEVEL[kind])]
+        if (kind in "GRIMH" or item.get("component")) and not required:
+            errors.append(f"{key} 필수 검증 누락")
+        matrix.append({"id": key, "refs": sorted(item.get("refs", [])),
+                       "dependents": [k for k in linked if k[0] != "V"], "tests": tests})
+    # Only M prerequisites impose execution order. Design feedback may be cyclic.
+    indegree = {key: sum(r in by_type["M"] for r in items[key].get("refs", []))
+                for key in by_type["M"]}
+    ready = deque(key for key, n in indegree.items() if not n)
+    while ready:
+        for key in children[ready.popleft()] & by_type["M"]:
+            indegree[key] -= 1
+            if not indegree[key]:
+                ready.append(key)
+    blocked = sorted(key for key, n in indegree.items() if n)
+    if blocked:
+        errors.append("작업 순환 또는 그 종속 " + ", ".join(blocked))
+    return errors, matrix
+
+
+def definition(item):
+    if item is None:
+        return None
+    # Reference order and closing a residual-risk review don't change the design.
+    return ({k: v for k, v in item.items() if k not in ("refs", "open")},
+            set(item.get("refs", [])))
+
+
+def impact(doc, old, changed):
+    """Union both graphs. Upstream context is reported without flooding sibling branches."""
+    items, before = doc["items"], old["items"] if old else {}
+    seeds = set(changed)
+    edges, parents = defaultdict(set), defaultdict(set)
+    if old:
+        require(doc["project"] == old["project"], "다른 프로젝트 기준본")
+        require(not set(old.get("retired", [])) & items.keys(), "이전 철회 ID 재사용")
+        for key in set(items) | set(before):
+            new, prev = items.get(key), before.get(key)
+            if definition(new) != definition(prev):
+                seeds.add(key)
+            elif key.startswith("V-"):
+                # A global revision increment alone is not a design change.
+                if any(new.get(k, doc[k]) != prev.get(k, old[k]) for k in ("env", "target")):
+                    seeds.add(key)
+    for key in seeds:
+        require(key in items or key in before, f"변경 ID 없음 {key}")
+    for graph in (before, items):
+        for key, item in graph.items():
+            for ref in item.get("refs", []):
+                edges[ref].add(key)
+                parents[key].add(ref)
+                if key[0] == "I":
+                    edges[key].add(ref)
+    def walk(graph, start):
+        seen, queue = set(start), deque(sorted(start))
+        while queue:
+            for nxt in sorted(graph[queue.popleft()] - seen):
+                seen.add(nxt)
+                queue.append(nxt)
+        return seen
+    affected = walk(edges, seeds)
+    context = walk(parents, affected) - affected
+    # A changed component can invalidate the system and use checks above it.
+    for key in walk(parents, {k for k in affected if k[0] not in "VH"}) - affected:
+        if key[0] in "RG":
+            affected.update(c for c in edges[key] if c[0] == "V")
+    return {"changed": sorted(seeds), "affected": sorted(affected),
+            "context": sorted(context - affected), "removed": sorted(before.keys() - items.keys())}
+
+
+def read_junit(path):
+    """Only an explicit suite identity may bind machine results to a design."""
+    with path.open("rb") as stream:
+        data = stream.read(8 * 1024 * 1024 + 1)
+    require(len(data) <= 8 * 1024 * 1024, "JUnit 파일당 8 MiB 초과")
+    xml = data.decode("utf-8-sig")
+    require("\0" not in xml and "<!DOCTYPE" not in xml and "<!ENTITY" not in xml,
+            "JUnit UTF-8 일반 XML만 허용")
+    root = ET.fromstring(xml)
+    require(root.tag in ("testsuites", "testsuite"), "JUnit testsuite 형식 필요")
+    file_id = hashlib.sha256(data).hexdigest()
+    for suite in root.iter("testsuite"):
+        props = unique((p.get("name"), p.get("value"))
+                       for p in suite.findall("./properties/property")
+                       if p.get("name") in ("project", "basis", "env", "target"))
+        cases = suite.findall("testcase")
+        if cases and not suite.findall("testsuite"):
+            # Avoid turning truncated reports into all-green evidence.
+            for attr, tag in (("tests", None), ("errors", "error"), ("failures", "failure"),
+                              ("skipped", "skipped")):
+                if attr in suite.attrib:
+                    count = sum(tag is None or case.find(tag) is not None for case in cases)
+                    require(suite.get(attr) == str(count), f"JUnit {attr} 집계와 사례 불일치")
+        for case in cases:
+            name = case.get("classname", "") + "#" + case.get("name", "")
+            flags = {child.tag for child in case}
+            if flags.intersection(("failure", "error")) or case.get("status") in ("failed", "error"):
+                verdict = "fail"
+            elif ("skipped" in flags or case.get("status", "run") not in ("run", "passed")
+                  or case.get("result", "completed") not in ("completed", "passed")
+                  or flags - {"system-out", "system-err", "properties"}):
+                verdict = "skipped"
+            else:
+                verdict = "pass"
+            yield name, dict(props, status=verdict, source=f"sha256:{file_id} {name}")
+
+
+def import_results(doc, paths):
+    mapping = {item["case"]: key for key, item in doc["items"].items() if "case" in item}
+    applied, ignored, failures = {}, set(), set()
+    for path in paths:
+        for name, observation in read_junit(path):
+            key = mapping.get(name)
+            if not key:
+                ignored.add(name)
+                if observation["status"] == "fail":
+                    failures.add(name)
+                continue
+            require(key not in applied, f"{key} JUnit 중복 사례 {name}")
+            require(observation.pop("project", None) == doc["project"] and
+                    status(doc, key, dict(observation, status="pass")) == "pass",
+                    f"{key} JUnit project/target/env/basis 누락 또는 불일치")
+            applied[key] = observation
+    if paths:
+        require(applied, "JUnit과 일치하는 명시적 case 없음")
+    for key, evidence in applied.items():
+        results = doc.setdefault("results", {})
+        prior = results.get(key)
+        if prior == evidence:
+            continue
+        if prior:
+            prior_state = status(doc, key, prior)
+            if prior_state == "stale" and prior.get("source") == evidence["source"]:
+                continue
+            if prior_state == "fail" and evidence["status"] == "skipped":
+                # Skipping a rerun cannot clear the preceding failure.
+                if not any(row == {"id": key, "result": evidence} for row in doc.get("history", [])):
+                    doc.setdefault("history", []).append({"id": key, "result": evidence})
+                continue
+            if prior_state == "conflict" or {prior_state, evidence["status"]} == {"pass", "fail"}:
+                evidence = dict(evidence, status="conflict")
+            if prior == evidence:
+                continue
+            doc.setdefault("history", []).append({"id": key, "result": prior})
+        results[key] = evidence
+    return sorted(applied), sorted(ignored), sorted(failures)
+
+
+def evaluate(doc, old=None, changed=(), junit=(), final=False):
+    errors, matrix = inspect(doc)
+    changes = impact(doc, old, changed)
+    if old:
+        for key in (set(old.get("retired", [])) | set(changes["removed"])) - set(doc.get("retired", [])):
+            errors.append(f"{key} 철회 이력 누락")
+    prior = (old or doc).get("results", {}).copy()
+    imported, ignored, failures = import_results(doc, junit)
+    if failures:
+        errors.append(f"매핑 밖 실패 {len(failures)}건의 필수 요구 위반 여부 확인 필요")
+    verdicts = {}
+    for key, item in sorted(doc["items"].items()):
+        if final and key.startswith("H-") and item.get("open", True):
+            errors.append(f"{key} 잔여 위험 검토 미결")
+        if not key.startswith("V-"):
+            continue
+        evidence = doc.get("results", {}).get(key, {})
+        state = status(doc, key, evidence)
+        if key in changes["affected"] and state == "pass":
+            # Replaying an old green result on an affected branch requires fresh review.
+            if prior.get(key, {}).get("source") == evidence["source"]:
+                state = "stale"
+        need = item.get("need", "required")
+        verdicts[key] = {"status": state, "need": need}
+        if state == "conflict":
+            errors.append(f"{key} 상충 근거 검토 필요")
+        if final and need != "optional" and state != "pass":
+            errors.append(f"{key} 필수 검증 {state}")
+    return {"project": doc["project"], "rev": doc["rev"], "mode": "final" if final else "plan",
+            "errors": sorted(set(errors)), "matrix": matrix, "impact": changes, "verdicts": verdicts,
+            "imported": imported, "unmapped": ignored, "unmapped_failures": failures}
+
+
+def markdown(report):
+    def names(values):
+        return ", ".join(values) or "—"
+    yield "## " + ("보완 필요" if report["errors"] else "기록 검사 통과")
+    yield f'검사 범위 {report["mode"]} · 제품 완료와 실제 시험 적합성은 별도 확인'
+    for issue in report["errors"]:
+        yield "- " + issue
+    for key, label in (("changed", "변경"), ("affected", "재검토 후보"),
+                       ("context", "상위 맥락"), ("removed", "철회 후보")):
+        if report["impact"][key]:
+            yield f'- {label} {names(report["impact"][key])}'
+    if report["imported"]:
+        yield "- JUnit 반영 " + names(report["imported"])
+        yield f'- 매핑 밖 사례 {len(report["unmapped"])}개'
+    yield "\n| ID | 참조 | 종속 | 검증 | 구분 · 현행 판정 |"
+    yield "|---|---|---|---|---|"
+    for row in report["matrix"]:
+        v = report["verdicts"].get(row["id"])
+        verdict = v["need"] + " · " + v["status"] if v else "—"
+        yield "| " + " | ".join([row["id"], names(row["refs"]), names(row["dependents"]),
+                                  names(row["tests"]), verdict]) + " |"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("record", type=Path)
+    parser.add_argument("--previous", type=Path, help="previous design record")
+    parser.add_argument("--changed", action="append", default=[], metavar="ID")
+    parser.add_argument("--junit", type=Path, action="append", default=[], metavar="XML")
+    parser.add_argument("--save-as", type=Path, help="new Markdown file for reviewed import, never overwrite")
+    parser.add_argument("--final", action="store_true", help="also check required verdicts")
+    parser.add_argument("--json", action="store_true", help="machine-readable report")
+    args = parser.parse_args()
+    try:
+        doc, raw, (start, end) = read_record(args.record)
+        old = read_record(args.previous)[0] if args.previous else None
+        report = evaluate(doc, old, args.changed, args.junit, args.final)
+        if args.save_as:
+            require(args.junit, "--save-as는 JUnit 반영 시에만 사용")
+            require(not report["unmapped_failures"], "매핑 밖 실패를 먼저 검토한 뒤 반영하세요")
+            # Persist invalidations too, so reopening the draft cannot resurrect an old pass.
+            for key, verdict in report["verdicts"].items():
+                prior = doc.get("results", {}).get(key)
+                if verdict["status"] == "stale" and prior and prior["status"] != "stale":
+                    doc.setdefault("history", []).append({"id": key, "result": prior})
+                    doc["results"][key] = dict(prior, status="stale")
+            block = json.dumps(doc, ensure_ascii=False, indent=2, allow_nan=False)
+            ending = "\r\n" if "\r\n" in raw else "\n"
+            draft = raw[:start] + (block + "\n").replace("\n", ending) + raw[end:]
+            with args.save_as.open("x", encoding="utf-8", newline="") as output:
+                output.write(draft)
+            report["draft"] = str(args.save_as)
+        if args.json:
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+        else:
+            print("\n".join(markdown(report)))
+            if args.save_as:
+                print("\n새 반영본 생성 · 원문과 대조 후 채택 필요")
+        return int(bool(report["errors"]))
+    except (OSError, ValueError, RecursionError, ET.ParseError) as exc:
+        if args.json:
+            print(json.dumps({"input_error": str(exc)}, ensure_ascii=False))
+        else:
+            print(f"입력 오류 · {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,117 @@
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+
+[English](README.md)　·　[한국어](README.ko.md)　·　**简体中文**　·　[日本語](README.ja.md)
+
+![V-Model Skill · 从目标到可验证的设计](docs/images/banner.zh-CN.svg)
+
+**说出你想实现的目标。AI 会先和你确认关键决策，再把开发顺序和每一步的验证方法写进同一份 `design.md`。**
+
+[快速开始](#快速开始) · [安装](#安装) · [设计示例](examples/handover.zh-CN.md) · [检查工具](#验证)　|　`v1.2.0` · [MPL-2.0](LICENSE)
+
+同一个技能既能用于开发独立应用，也能用于设计由传感器、固件和软件组成的系统。无需安装 GitHub Spec Kit，在普通对话中就能开始。
+
+## 快速开始
+
+上传 [SKILL.md](plan-system-development/SKILL.md) 或将全文粘贴到对话中。如果编程助手已[安装技能](#安装)，可以直接发送下面的请求。
+
+```text
+交班后，店员有时会按旧订单制作饮品。
+我想减少这类错误。请先只做设计。
+关键决策请先和我商量，再建议开发顺序
+和每一步的验收标准。请用简体中文回答。
+```
+
+**一个会影响设计的问题**　“顾客最晚什么时候还能修改订单？”
+
+假设店员开始制作前顾客都能修改订单。只在打开页面时检查一次，就可能漏掉后续的修改。因此，方案建议在**开始制作时再次核对订单版本**。
+
+![咖啡店交班示例。G-01 核实实际制作的饮品，R-01 拦截旧订单，I-01 要求重新确认修改，D-01 验证版本不一致时订单状态不变。](docs/images/v-model.zh-CN.svg)
+
+从左到右看每一行。使用 V 模型时，团队在做出设计决策的同时就确定如何验证它。
+
+| 设计记录 | 示例中的具体做法 |
+| --- | --- |
+| **目标** · `G-01` | 接班店员按照顾客的最终订单制作饮品。 |
+| **开发顺序** · `M-01 → M-02` | 先在服务器上实现版本检查，再接入订单页面，处理订单变更和重新确认。 |
+| **实际使用验证** · `V-01` | 交班前把热饮改为冰饮，观察接班店员实际制作的是否为冰饮。 |
+
+[查看完整设计记录和五项测试 →](examples/handover.zh-CN.md)
+
+<details>
+<summary><strong>涉及硬件时，设计有什么不同？</strong></summary>
+
+以自动浇水系统为例，界面颜色可以目视检查。如果水泵故障可能导致水箱溢出，就要进一步分析故障原因和后果。
+
+- **控制器** — 模拟传感器信号中断，确认控制器撤销运行请求。
+- **实物设备** — 发出停止指令后，测量水流是否真的停止。如果没有水泵，保留这项待验证任务。
+- **变更影响** — 传感器改用其他单位时，重新检查换算公式、阈值和相关测试。独立的界面样式保持不变。
+
+[设计深度和故障分析示例（韩文）](plan-system-development/references/design-workflow.md)
+
+</details>
+
+## 安装
+
+**普通对话**只需按照[快速开始](#快速开始)操作，无需 Python。换到新对话时，请同时提供技能说明和最新的设计记录。
+
+**编程助手**可以在项目内安装。
+
+1. 在本仓库选择 **Code → Download ZIP**，下载后解压。如果发布页提供 `plan-system-development-v1.2.0.zip`，也可以直接使用这个精简包。
+2. 将整个 `plan-system-development/` 文件夹复制到下列一个位置。替换现有版本前，请先检查本地修改。
+
+| 工具 | 相对于项目根目录的最终位置 |
+| --- | --- |
+| [Codex](https://learn.chatgpt.com/docs/build-skills) | `.agents/skills/plan-system-development/` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/plan-system-development/` |
+| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `.gemini/skills/plan-system-development/` |
+
+新建会话，输入“请用 `plan-system-development` 设计咖啡店交班流程”。如果找不到技能，请确认 `SKILL.md` 就在上述目录下，并检查项目信任设置。
+
+技能说明和检查工具的默认提示为韩文。你可以指定 AI 的回复语言，或用 `--json` 获取结构化检查结果。
+
+## 推进方式
+
+| 目的 | 请求示例 |
+| --- | --- |
+| 逐步审查 | “只实现第一步，给我看测试结果后暂停。” |
+| 按目标推进 | “在约定的范围内逐步验证。遇到阻碍时继续独立任务，部署前停止。” |
+| 分析变更 | “订单修改的截止时间变了。哪些设计决策和测试需要重新检查？” |
+
+如果 AI 无法写入文件，请让它以 Markdown 返回记录。移交给其他 AI 时，请保留未决问题、授权范围和未能执行的测试。
+
+## 验证
+
+分开检查**设计是否关联了测试**以及**测试是否通过**。检查工具使用 Python 3.9 或更高版本的标准库。
+
+请在包含[咖啡店示例](examples/handover.zh-CN.md)的**仓库根目录**分别执行下列命令。技能精简包中没有示例。使用 Windows Python 启动器时，请用 `py -3` 替换 `python3`。
+
+```sh
+python3 plan-system-development/scripts/check_design.py examples/handover.zh-CN.md
+python3 plan-system-development/scripts/check_design.py examples/handover.zh-CN.md --final
+```
+
+| 检查 | 示例结果 | 原因 |
+| --- | --- | --- |
+| 默认 | **通过** `0` | 设计和测试已关联。 |
+| `--final` | **暂缓** `1` | 五项必测项目都还没有执行记录。 |
+
+<details>
+<summary><strong>分析变更或核对 JUnit 测试结果</strong></summary>
+
+假设 `R-01` 已更改，列出需要重新检查的设计决策和测试。
+
+```sh
+python3 plan-system-development/scripts/check_design.py examples/handover.zh-CN.md --changed R-01
+```
+
+用 `--previous` 比较两份记录，用 `--junit` 按项目、构建版本、环境和验收标准版本匹配测试结果。使用 `--json` 输出结构化数据。输入格式无效时退出码为 `2`。
+
+工具只读取 `vmodel` 代码块。请对照原始需求检查是否有遗漏，确认测试能够验证实际目标，并单独取得必要的用户验收确认。
+
+韩文资料 · [检查格式](plan-system-development/references/checks.md) · [记录模板](plan-system-development/assets/design-record.md) · [执行与移交](plan-system-development/references/execution-modes.md)
+
+</details>
+
+## 许可证
+
+`v-model-skill` 中的技能、检查工具、测试、文档、示例和图表均采用 [Mozilla 公共许可证 2.0](LICENSE)（MPL-2.0）。[技能安装包](plan-system-development/LICENSE)中也包含许可证全文。

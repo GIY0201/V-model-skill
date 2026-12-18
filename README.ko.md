@@ -1,0 +1,116 @@
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+
+[English](README.md)　·　**한국어**　·　[简体中文](README.zh-CN.md)　·　[日本語](README.ja.md)
+
+![V-Model Skill · 목표에서 검증 가능한 설계까지](docs/images/banner.ko.svg)
+
+**목표를 말하면 AI가 중요한 결정을 묻고, 무엇부터 만들지와 각 단계에서 어떻게 확인할지를 하나의 `design.md`에 정리합니다.**
+
+[바로 시작](#시작하기) · [설치](#설치) · [설계 예제](examples/handover.ko.md) · [검사기](#검증)　|　`v1.2.0` · [MPL-2.0](LICENSE)
+
+앱 하나부터 센서·펌웨어·앱이 연결된 시스템까지 같은 스킬을 씁니다. GitHub Spec Kit 설치 없이 일반 채팅에서 시작할 수 있습니다.
+
+## 시작하기
+
+[SKILL.md](plan-system-development/SKILL.md)를 대화에 첨부하거나 본문을 붙여 넣은 뒤 아래처럼 요청하세요. 코딩 에이전트에 [설치](#설치)했다면 바로 요청해도 됩니다.
+
+```text
+교대할 때 직원이 변경 전 주문을 보고
+음료를 만드는 실수를 줄이고 싶어.
+지금은 설계만 해 줘.
+중요한 선택은 나와 상의하고,
+구현 순서와 단계별 합격 기준을 제안해 줘.
+```
+
+**AI가 먼저 확인할 질문**　“손님은 언제까지 주문을 바꿀 수 있나요?”
+
+답이 “음료를 만들기 직전까지”라면 교대 화면을 열 때만 주문을 확인하면 이후 변경을 놓칠 수 있습니다. 그래서 **제조 시작 시점에 주문 버전을 다시 확인**하는 설계를 제안합니다.
+
+![카페 인계 사례. 목표 G-01은 실제 아이스 음료를 만드는지, 요구 R-01은 이전 주문을 차단하는지, 인터페이스 I-01은 변경을 다시 확인하는지, 결정 D-01은 불일치 시 상태를 유지하는지 검증합니다.](docs/images/v-model.ko.svg)
+
+V모델은 설계할 때 그 결정을 어떻게 확인할지도 정합니다. 그림의 왼쪽에서 오른쪽으로 한 줄씩 읽어 보세요.
+
+| 설계 기록 | 이 예제에서 정한 내용 |
+| --- | --- |
+| **목표** · `G-01` | 교대 직원이 손님의 최종 주문대로 음료를 만든다. |
+| **구현 순서** · `M-01 → M-02` | 서버에서 버전을 확인하고, 그다음 주문 화면에 재확인 절차를 연결한다. |
+| **사용 확인** · `V-01` | 손님이 따뜻한 음료를 아이스로 바꾼 뒤 교대한다. 다음 직원이 실제로 아이스 음료를 만드는지 확인한다. |
+
+[전체 설계 기록과 시험 5개 보기 →](examples/handover.ko.md)
+
+<details>
+<summary><strong>하드웨어가 연결되면 무엇이 달라지나요?</strong></summary>
+
+자동 급수기를 예로 들면, 화면 색상은 눈으로 확인할 수 있습니다. 물이 넘칠 위험이 있는 펌프 제어는 고장 원인과 영향까지 살펴봅니다.
+
+- **제어기** — 센서 신호가 끊겼을 때 구동 요청이 해제되는지 모의 입력으로 확인합니다.
+- **실제 장치** — 정지 명령 뒤에 정말 물이 멎는지 측정합니다. 펌프가 없으면 실물 시험은 보류합니다.
+- **변경** — 센서 단위가 바뀌면 변환식과 임곗값, 관련 시험을 다시 확인합니다. 독립적인 화면 서식은 유지합니다.
+
+[기능별 설계 깊이와 고장 분석 사례](plan-system-development/references/design-workflow.md)
+
+</details>
+
+## 설치
+
+**일반 채팅**에서는 위의 [시작하기](#시작하기)만 따라 하세요. Python은 선택 사항입니다. 다른 대화에서 재개할 때는 스킬 본문과 최신 설계 기록을 함께 전달합니다.
+
+**코딩 에이전트**에서는 다음 순서로 설치합니다.
+
+1. 저장소에서 **Code → Download ZIP**을 선택해 압축을 풉니다. 릴리스에 설치용 `plan-system-development-v1.2.0.zip`이 있다면 그 파일만 받아도 됩니다.
+2. `plan-system-development/` 폴더 전체를 작업할 프로젝트에 복사합니다. 기존 설치본이 있다면 로컬 수정 사항을 먼저 확인하세요.
+
+| 도구 | 프로젝트 루트 기준 최종 경로 |
+| --- | --- |
+| [Codex](https://learn.chatgpt.com/docs/build-skills) | `.agents/skills/plan-system-development/` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/plan-system-development/` |
+| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `.gemini/skills/plan-system-development/` |
+
+새 세션을 열고 “`plan-system-development`로 카페 주문 인계 과정을 설계해 줘”라고 요청하세요. 스킬이 보이지 않으면 위 경로 바로 아래에 `SKILL.md`가 있는지와 프로젝트 신뢰 설정을 확인합니다.
+
+## 진행 방식
+
+| 원하는 작업 | 이어서 보낼 요청 |
+| --- | --- |
+| 한 단계씩 검토 | “첫 단계만 구현하고 시험 결과를 보여 준 뒤 멈춰 줘.” |
+| 목표까지 진행 | “합의한 범위에서 단계마다 검증해 줘. 막히면 독립 작업을 이어 가고 배포 전에는 멈춰 줘.” |
+| 변경 영향 검토 | “주문 수정 마감이 바뀌었어. 다시 봐야 할 결정과 시험을 찾아 줘.” |
+
+파일을 쓸 수 없으면 설계 기록을 Markdown으로 받습니다. 다른 AI에 넘길 때도 미결 질문, 승인 범위와 실행하지 못한 시험을 함께 남깁니다.
+
+## 검증
+
+**설계에 시험이 연결됐는지**와 **그 시험을 통과했는지**를 나눠 확인합니다. Python 3.9 이상이면 추가 패키지 없이 실행할 수 있습니다.
+
+[카페 예제](examples/handover.ko.md)가 있는 **저장소 루트**에서 두 명령을 각각 실행하세요. 설치용 ZIP에는 예제가 없습니다. Windows Python 런처를 쓴다면 `python3` 대신 `py -3`을 사용하세요.
+
+```sh
+python3 plan-system-development/scripts/check_design.py examples/handover.ko.md
+python3 plan-system-development/scripts/check_design.py examples/handover.ko.md --final
+```
+
+| 검사 | 예제 결과 | 이유 |
+| --- | --- | --- |
+| 기본 | **통과** `0` | 요구와 시험이 연결돼 있습니다. |
+| `--final` | **보류** `1` | 필수 시험 5개 모두 아직 실행 기록이 없습니다. |
+
+<details>
+<summary><strong>변경 영향과 JUnit 시험 결과 확인하기</strong></summary>
+
+`R-01`이 바뀌었다고 가정해 재검토할 항목을 찾습니다.
+
+```sh
+python3 plan-system-development/scripts/check_design.py examples/handover.ko.md --changed R-01
+```
+
+`--previous`로 두 기록을 비교하고, `--junit`으로 프로젝트·빌드·환경·기준이 맞는 시험 결과를 연결합니다. `--json`은 도구 연동에 사용합니다. 입력 형식 오류는 종료 코드 `2`입니다.
+
+검사기는 문서의 `vmodel` 블록을 읽습니다. 원래 요청이 빠지지 않았는지, 시험이 실제 목표를 입증하는지, 필요한 사용자 인수를 받았는지는 별도로 확인하세요.
+
+[검사 형식과 명령](plan-system-development/references/checks.md) · [설계 양식](plan-system-development/assets/design-record.md) · [실행과 인계 사례](plan-system-development/references/execution-modes.md)
+
+</details>
+
+## 라이선스
+
+`v-model-skill`의 스킬, 검사기, 테스트, 문서, 예제와 그림에는 [Mozilla Public License 2.0](LICENSE)이 적용됩니다. 설치용 스킬 폴더에도 [라이선스 원문](plan-system-development/LICENSE)을 포함했습니다.

@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" xml:lang="en" aria-labelledby="title desc" width="960" height="376" viewBox="0 0 960 376">
+  <!-- SPDX-License-Identifier: MPL-2.0 -->
+  <title id="title">Café handover</title>
+  <desc id="desc">G-01 Correct drink ↔ V-01 Serve it iced · R-01 Latest order ↔ V-02 Block old order · I-01 ID + version ↔ V-04 Confirm edit · D-01 Version check ↔ V-05 No state change</desc>
+  <rect width="960" height="376" rx="16" fill="#f1f6fb"/>
+  <g font-family="Arial,Helvetica,sans-serif" font-weight="700">
+    <text x="30" y="43" font-size="24" fill="#1c4b9a">Design</text>
+    <text x="930" y="43" font-size="24" text-anchor="end" fill="#086759">Verification</text>
+    <text x="480" y="42" font-size="20" text-anchor="middle" fill="#475970">Café handover</text>
+    <path d="M30 60H930" stroke="#c7d6e3"/>
+    <g fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M334 99 480 333" stroke="#386ac4"/><path d="M480 333 626 99" stroke="#0a8276"/>
+      <path d="m343 126 10 4 2-11" stroke="#386ac4"/><path d="m594 132 12-3 1 12" stroke="#0a8276"/>
+    </g>
+    <g transform="translate(0 99)">
+      <path d="M345 0H615" stroke="#91a9b9" stroke-dasharray="4 5" stroke-width="2"/>
+      <rect x="26" y="-19" width="76" height="38" rx="7" fill="#dce9fd"/>
+      <rect x="858" y="-19" width="76" height="38" rx="7" fill="#d2efe9"/>
+      <g font-family="Menlo,Consolas,monospace" font-size="22" text-anchor="middle">
+        <text x="64" y="8" fill="#15468e">G-01</text>
+        <text x="896" y="8" fill="#08574a">V-01</text>
+      </g>
+      <g font-size="24" font-weight="600" fill="#172d42">
+        <text x="115" y="8">Correct drink</text>
+        <text x="845" y="8" text-anchor="end">Serve it iced</text>
+      </g>
+      <circle cx="334" r="7" stroke="#245ab5" fill="#fff" stroke-width="4"/>
+      <circle cx="626" r="7" stroke="#087268" fill="#fff" stroke-width="4"/>
+    </g>
+    <g transform="translate(0 157.5)">
+      <path d="M381.5 0H578.5" stroke="#91a9b9" stroke-dasharray="4 5" stroke-width="2"/>
+      <rect x="26" y="-19" width="76" height="38" rx="7" fill="#dce9fd"/>
+      <rect x="858" y="-19" width="76" height="38" rx="7" fill="#d2efe9"/>
+      <g font-family="Menlo,Consolas,monospace" font-size="22" text-anchor="middle">
+        <text x="64" y="8" fill="#15468e">R-01</text>
+        <text x="896" y="8" fill="#08574a">V-02</text>
+      </g>
+      <g font-size="24" font-weight="600" fill="#172d42">
+        <text x="115" y="8">Latest order</text>
+        <text x="845" y="8" text-anchor="end">Block old order</text>
+      </g>
+      <circle cx="370.5" r="7" stroke="#245ab5" fill="#fff" stroke-width="4"/>
+      <circle cx="589.5" r="7" stroke="#087268" fill="#fff" stroke-width="4"/>
+    </g>
+    <g transform="translate(0 216)">
+      <path d="M418 0H542" stroke="#91a9b9" stroke-dasharray="4 5" stroke-width="2"/>
+      <rect x="26" y="-19" width="76" height="38" rx="7" fill="#dce9fd"/>
+      <rect x="858" y="-19" width="76" height="38" rx="7" fill="#d2efe9"/>
+      <g font-family="Menlo,Consolas,monospace" font-size="22" text-anchor="middle">
+        <text x="64" y="8" fill="#15468e">I-01</text>
+        <text x="896" y="8" fill="#08574a">V-04</text>
+      </g>
+      <g font-size="24" font-weight="600" fill="#172d42">
+        <text x="115" y="8">ID + version</text>
+        <text x="845" y="8" text-anchor="end">Confirm edit</text>
+      </g>
+      <circle cx="407" r="7" stroke="#245ab5" fill="#fff" stroke-width="4"/>
+      <circle cx="553" r="7" stroke="#087268" fill="#fff" stroke-width="4"/>
+    </g>
+    <g transform="translate(0 274.5)">
+      <path d="M454.5 0H505.5" stroke="#91a9b9" stroke-dasharray="4 5" stroke-width="2"/>
+      <rect x="26" y="-19" width="76" height="38" rx="7" fill="#dce9fd"/>
+      <rect x="858" y="-19" width="76" height="38" rx="7" fill="#d2efe9"/>
+      <g font-family="Menlo,Consolas,monospace" font-size="22" text-anchor="middle">
+        <text x="64" y="8" fill="#15468e">D-01</text>
+        <text x="896" y="8" fill="#08574a">V-05</text>
+      </g>
+      <g font-size="24" font-weight="600" fill="#172d42">
+        <text x="115" y="8">Version check</text>
+        <text x="845" y="8" text-anchor="end">No state change</text>
+      </g>
+      <circle cx="443.5" r="7" stroke="#245ab5" fill="#fff" stroke-width="4"/>
+      <circle cx="516.5" r="7" stroke="#087268" fill="#fff" stroke-width="4"/>
+    </g>
+    <rect x="380" y="310" width="200" height="48" rx="24" fill="#132e48"/>
+    <text x="480" y="342" text-anchor="middle" font-size="24" fill="#f5fbff">Build</text>
+  </g>
+</svg>

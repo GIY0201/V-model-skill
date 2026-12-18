@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" xml:lang="ja" aria-labelledby="title desc" width="1000" height="238" viewBox="0 0 1000 238">
+  <!-- SPDX-License-Identifier: MPL-2.0 -->
+  <title id="title">V-Model Skill</title>
+  <desc id="desc">目標から検証可能な設計へ</desc>
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse" x="8" y="6">
+      <path d="M0 32V0H32" fill="none" stroke="#23405a" stroke-width="1.1"/>
+      <circle r="1.8" fill="#385975"/>
+    </pattern>
+    <clipPath id="frame"><rect width="1000" height="238" rx="16"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1000" height="238" fill="#0a1c31"/>
+    <path d="M681 0H1000V238H543Z" fill="url(#grid)"/>
+    <g fill="none" stroke="#3a5971" stroke-width="1.15">
+      <circle cx="792" cy="118" r="105"/><circle cx="792" cy="118" r="134" stroke-dasharray="3 6"/>
+      <path d="M792 0V238 M618 118H964 M584 39H1000 M584 198H1000"/>
+      <path d="M608 0 792 238 976 0" stroke-dasharray="4 5"/>
+      <path d="M668 0 805 237M916 0 779 237"/>
+    </g>
+    <path d="M639 39 792 198 945 39M700 39 792 198 884 39M759 39 792 198 825 39" fill="none" stroke="#3c6b83" stroke-dasharray="3 5"/>
+    <path fill="#3160cb" d="M663 46H727L809 189 792 205H755Z"/>
+    <path fill="#709eff" d="M663 46H727L792 159 775 187Z"/>
+    <path fill="#3d7eed" d="M663 46 775 187 755 205Z"/>
+    <path fill="#12a694" d="M755 205H822L921 34H857Z"/>
+    <path fill="#62f2cf" d="M755 205 857 34H921Z"/>
+    <path fill="#39d9b9" d="M755 205 921 34 822 205Z"/>
+    <path d="M695 46H889 M719 88H865 M744 130H840" fill="none" stroke="#f0fbff" opacity=".68" stroke-width="2" stroke-dasharray="4 5"/>
+    <g stroke="#eafaff" stroke-width="3" fill="#0a1c31">
+      <circle cx="695" cy="46" r="6"/><circle cx="889" cy="46" r="6"/>
+      <circle cx="719" cy="88" r="6"/><circle cx="865" cy="88" r="6"/>
+      <circle cx="744" cy="130" r="6"/><circle cx="840" cy="130" r="6"/>
+    </g>
+    <circle cx="789" cy="197" r="10" fill="#ffd278" stroke="#0a1c31" stroke-width="4"/>
+    <g stroke="#89b1c5" stroke-width="1.8"><path d="M586 39h12m-6-6v12M946 198h12m-6-6v12"/></g>
+    <g font-family="Arial,Helvetica,sans-serif">
+      <path d="M48 50H76" stroke="#62f2cf" stroke-width="4"/>
+      <text x="90" y="56" fill="#a8c4d9" font-size="17" letter-spacing="3" font-weight="600">SYSTEMS ENGINEERING</text>
+      <text x="44" y="138" fill="#f8fbff" font-size="80" font-weight="700" letter-spacing="-3.2">V-Model Skill</text>
+    </g>
+    <text x="49" y="193" fill="#83f1da" font-size="31" font-weight="500" font-family="Hiragino Kaku Gothic ProN,Yu Gothic,Noto Sans JP,sans-serif">目標から検証可能な設計へ</text>
+  </g>
+</svg>
