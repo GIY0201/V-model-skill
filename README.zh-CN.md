@@ -6,13 +6,15 @@
 
 **说出你想实现的目标。AI 会先和你确认关键决策，再把开发顺序和每一步的验证方法写进同一份 `design.md`。**
 
-[快速开始](#快速开始) · [安装](#安装) · [设计示例](examples/handover.zh-CN.md) · [检查工具](#验证)　|　[v1.2.0](https://github.com/GIY0201/V-model-skill/releases/tag/v1.2.0) · [MPL-2.0](LICENSE)
+[快速开始](#快速开始) · [安装](#安装) · [设计示例](examples/handover.zh-CN.md) · [检查工具](#验证)　|　[v1.3.0](https://github.com/GIY0201/V-model-skill/releases/tag/v1.3.0) · [MPL-2.0](LICENSE)
 
 同一个技能既能用于开发独立应用，也能用于设计由传感器、固件和软件组成的系统。无需安装 GitHub Spec Kit，在普通对话中就能开始。
 
+**安装后调用**　在 Codex 中输入 `$vmodel-skill`，在 Claude Code 中输入 `/vmodel-skill`，然后写下你的目标。
+
 ## 快速开始
 
-上传 [SKILL.md](plan-system-development/SKILL.md) 或将全文粘贴到对话中。如果编程助手已[安装技能](#安装)，可以直接发送下面的请求。
+上传 [SKILL.md](vmodel-skill/SKILL.md) 或将全文粘贴到对话中。如果编程助手已[安装技能](#安装)，可以直接发送下面的请求。
 
 ```text
 交班后，店员有时会按旧订单制作饮品。
@@ -46,7 +48,7 @@
 - **实物设备** — 发出停止指令后，测量水流是否真的停止。如果没有水泵，保留这项待验证任务。
 - **变更影响** — 传感器改用其他单位时，重新检查换算公式、阈值和相关测试。独立的界面样式保持不变。
 
-[设计深度和故障分析示例（韩文）](plan-system-development/references/design-workflow.md)
+[设计深度和故障分析示例（韩文）](vmodel-skill/references/design-workflow.md)
 
 </details>
 
@@ -56,18 +58,20 @@
 
 **编程助手**可以在项目内安装。
 
-1. 下载并解压安装包 [plan-system-development-v1.2.0.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.2.0/plan-system-development-v1.2.0.zip)。如需示例和测试，请下载[此版本的源代码](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.2.0.zip)。
-2. 将整个 `plan-system-development/` 文件夹复制到下列一个位置。替换现有版本前，请先检查本地修改。
+1. 下载并解压安装包 [vmodel-skill-v1.3.0.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.3.0/vmodel-skill-v1.3.0.zip)。如需示例和测试，请下载[此版本的源代码](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.3.0.zip)。
+2. 将整个 `vmodel-skill/` 文件夹复制到下列一个位置。
+
+**从旧版本升级**　备份本地修改，将旧的技能文件夹或链接移出项目级和用户级技能目录。仅安装新 ZIP 中的 `vmodel-skill/`，然后开启新会话。已有的 `design.md` 可继续使用。
 
 [最新版本](https://github.com/GIY0201/V-model-skill/releases/latest) · [版本历史](https://github.com/GIY0201/V-model-skill/releases)
 
 | 工具 | 相对于项目根目录的最终位置 |
 | --- | --- |
-| [Codex](https://learn.chatgpt.com/docs/build-skills) | `.agents/skills/plan-system-development/` |
-| [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/plan-system-development/` |
-| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `.gemini/skills/plan-system-development/` |
+| [Codex](https://learn.chatgpt.com/docs/build-skills) | `.agents/skills/vmodel-skill/` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/vmodel-skill/` |
+| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `.gemini/skills/vmodel-skill/` |
 
-新建会话，输入“请用 `plan-system-development` 设计咖啡店交班流程”。如果找不到技能，请确认 `SKILL.md` 就在上述目录下，并检查项目信任设置。
+新建会话，输入“请用 `vmodel-skill` 设计咖啡店交班流程”。如果找不到技能，请确认 `SKILL.md` 就在上述目录下，并检查项目信任设置。
 
 技能说明和检查工具的默认提示为韩文。你可以指定 AI 的回复语言，或用 `--json` 获取结构化检查结果。
 
@@ -88,8 +92,8 @@
 请在包含[咖啡店示例](examples/handover.zh-CN.md)的**仓库根目录**分别执行下列命令。技能精简包中没有示例。使用 Windows Python 启动器时，请用 `py -3` 替换 `python3`。
 
 ```sh
-python3 plan-system-development/scripts/check_design.py examples/handover.zh-CN.md
-python3 plan-system-development/scripts/check_design.py examples/handover.zh-CN.md --final
+python3 vmodel-skill/scripts/check_design.py examples/handover.zh-CN.md
+python3 vmodel-skill/scripts/check_design.py examples/handover.zh-CN.md --final
 ```
 
 | 检查 | 示例结果 | 原因 |
@@ -103,14 +107,14 @@ python3 plan-system-development/scripts/check_design.py examples/handover.zh-CN.
 假设 `R-01` 已更改，列出需要重新检查的设计决策和测试。
 
 ```sh
-python3 plan-system-development/scripts/check_design.py examples/handover.zh-CN.md --changed R-01
+python3 vmodel-skill/scripts/check_design.py examples/handover.zh-CN.md --changed R-01
 ```
 
 用 `--previous` 比较两份记录，用 `--junit` 按项目、构建版本、环境和验收标准版本匹配测试结果。使用 `--json` 输出结构化数据。输入格式无效时退出码为 `2`。
 
 工具只读取 `vmodel` 代码块。请对照原始需求检查是否有遗漏，确认测试能够验证实际目标，并单独取得必要的用户验收确认。
 
-韩文资料 · [检查格式](plan-system-development/references/checks.md) · [记录模板](plan-system-development/assets/design-record.md) · [执行与移交](plan-system-development/references/execution-modes.md)
+韩文资料 · [检查格式](vmodel-skill/references/checks.md) · [记录模板](vmodel-skill/assets/design-record.md) · [执行与移交](vmodel-skill/references/execution-modes.md)
 
 </details>
 
@@ -120,4 +124,4 @@ python3 plan-system-development/scripts/check_design.py examples/handover.zh-CN.
 
 ## 许可证
 
-`v-model-skill` 中的技能、检查工具、测试、文档、示例和图表均采用 [Mozilla 公共许可证 2.0](LICENSE)（MPL-2.0）。[技能安装包](plan-system-development/LICENSE)中也包含许可证全文。
+`GIY0201/V-model-skill` 中的技能、检查工具、测试、文档、示例和图表均采用 [Mozilla 公共许可证 2.0](LICENSE)（MPL-2.0）。[技能安装包](vmodel-skill/LICENSE)中也包含许可证全文。

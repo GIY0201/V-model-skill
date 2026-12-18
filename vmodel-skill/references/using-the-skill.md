@@ -2,20 +2,22 @@
 
 # AI 환경별 사용 안내
 
-이 스킬은 [Agent Skills 공개 형식](https://agentskills.io/specification)의 한 패키지다. 같은 `plan-system-development/`를 재사용한다. 폴더를 등록할 때 이름과 내부 상대 경로를 유지한다.
+이 스킬은 [Agent Skills 공개 형식](https://agentskills.io/specification)의 한 패키지다. 같은 `vmodel-skill/`를 재사용한다. 폴더를 등록할 때 이름과 내부 상대 경로를 유지한다.
 
 ## Agent Skills를 지원하는 도구
+
+새 세션에서 Codex는 `$vmodel-skill`, Claude Code는 `/vmodel-skill` 뒤에 목표를 적는다. 예를 들어 `$vmodel-skill 자동 급수기를 설계해 줘. 지금은 설계만 해 줘.`처럼 요청한다. 다른 도구에서는 `vmodel-skill` 이름으로 찾는다.
 
 아래는 문서에서 확인한 프로젝트 등록 위치의 예다. 사용 중인 앱·버전과 프로젝트 신뢰 설정에 따라 자동 발견과 호출 방법이 달라질 수 있다.
 
 | 환경 | 프로젝트에서 지원하는 위치의 예 | 문서 |
 |---|---|---|
-| Codex | `.agents/skills/plan-system-development/` | [Codex 스킬](https://learn.chatgpt.com/docs/build-skills) |
-| Claude Code | `.claude/skills/plan-system-development/` | [Claude Code 스킬](https://code.claude.com/docs/en/skills) |
-| Gemini CLI | `.agents/skills/plan-system-development/` 또는 `.gemini/skills/plan-system-development/` | [Gemini CLI Agent Skills](https://geminicli.com/docs/cli/skills/) |
-| Google Antigravity CLI | `.agents/skills/plan-system-development/` | [Antigravity CLI 스킬 경로](https://antigravity.google/docs/cli/gcli-migration/#updated-skills-paths) |
-| GitHub Copilot의 VS Code 하네스 | `.github/skills/plan-system-development/` | [VS Code Agent Skills](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference) |
-| Kiro | `.kiro/skills/plan-system-development/` | [Kiro Agent Skills](https://kiro.dev/docs/skills/) |
+| Codex | `.agents/skills/vmodel-skill/` | [Codex 스킬](https://learn.chatgpt.com/docs/build-skills) |
+| Claude Code | `.claude/skills/vmodel-skill/` | [Claude Code 스킬](https://code.claude.com/docs/en/skills) |
+| Gemini CLI | `.agents/skills/vmodel-skill/` 또는 `.gemini/skills/vmodel-skill/` | [Gemini CLI Agent Skills](https://geminicli.com/docs/cli/skills/) |
+| Google Antigravity CLI | `.agents/skills/vmodel-skill/` | [Antigravity CLI 스킬 경로](https://antigravity.google/docs/cli/gcli-migration/#updated-skills-paths) |
+| GitHub Copilot의 VS Code 하네스 | `.github/skills/vmodel-skill/` | [VS Code Agent Skills](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference) |
+| Kiro | `.kiro/skills/vmodel-skill/` | [Kiro Agent Skills](https://kiro.dev/docs/skills/) |
 
 등록은 같은 폴더를 그 환경이 지원하는 위치에 두는 방식이다. 한 환경에 동일 이름의 사본을 여러 위치에 두면 어느 버전이 실행되는지 판단하기 어려울 수 있으므로, 그 환경에서 사용하는 위치 하나를 기준으로 관리한다.
 

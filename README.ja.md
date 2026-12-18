@@ -6,13 +6,15 @@
 
 **実現したいことを伝えると、AI が重要な判断を一緒に整理し、実装の順序と各段階の確かめ方を 1 つの `design.md` にまとめます。**
 
-[使い始める](#使い始める) · [インストール](#インストール) · [設計例](examples/handover.ja.md) · [チェックツール](#検証)　|　[v1.2.0](https://github.com/GIY0201/V-model-skill/releases/tag/v1.2.0) · [MPL-2.0](LICENSE)
+[使い始める](#使い始める) · [インストール](#インストール) · [設計例](examples/handover.ja.md) · [チェックツール](#検証)　|　[v1.3.0](https://github.com/GIY0201/V-model-skill/releases/tag/v1.3.0) · [MPL-2.0](LICENSE)
 
 アプリ単体でも、センサー・ファームウェア・ソフトウェアを組み合わせたシステムでも、同じスキルを使えます。GitHub Spec Kit をインストールせずに、普段のチャットで始められます。
 
+**インストール後の呼び出し方**　Codex では `$vmodel-skill`、Claude Code では `/vmodel-skill` に続けて目標を入力します。
+
 ## 使い始める
 
-[SKILL.md](plan-system-development/SKILL.md) をチャットに添付するか、全文を貼り付けます。コーディングエージェントに[インストール済み](#インストール)なら、そのまま次のように依頼できます。
+[SKILL.md](vmodel-skill/SKILL.md) をチャットに添付するか、全文を貼り付けます。コーディングエージェントに[インストール済み](#インストール)なら、そのまま次のように依頼できます。
 
 ```text
 シフト交代の後、変更前の注文を見て
@@ -48,7 +50,7 @@
 - **実機** — 停止命令を出した後に、水が本当に止まったかを測定します。ポンプがなければ実機テストは保留します。
 - **変更の影響** — センサーの単位が変わったら、換算式、しきい値、関連するテストを見直します。独立した画面の書式は維持します。
 
-[設計の詳しさと故障分析の例（韓国語）](plan-system-development/references/design-workflow.md)
+[設計の詳しさと故障分析の例（韓国語）](vmodel-skill/references/design-workflow.md)
 
 </details>
 
@@ -58,18 +60,20 @@
 
 **コーディングエージェント**ではプロジェクト内に配置します。
 
-1. インストール用の [plan-system-development-v1.2.0.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.2.0/plan-system-development-v1.2.0.zip) をダウンロードして展開します。サンプルとテストも必要な場合は、[このバージョンのソースコード](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.2.0.zip)を入手してください。
-2. `plan-system-development/` フォルダー全体を次のいずれかの場所にコピーします。既存のものを置き換える場合は、ローカルの変更を先に確認してください。
+1. インストール用の [vmodel-skill-v1.3.0.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.3.0/vmodel-skill-v1.3.0.zip) をダウンロードして展開します。サンプルとテストも必要な場合は、[このバージョンのソースコード](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.3.0.zip)を入手してください。
+2. `vmodel-skill/` フォルダー全体を次のいずれかの場所にコピーします。
+
+**旧バージョンからの更新**　ローカルの変更をバックアップし、プロジェクトとユーザーのスキル検索先から旧フォルダーまたはリンクを移動してください。新しい ZIP の `vmodel-skill/` だけをインストールし、新しいセッションを開きます。既存の `design.md` は引き続き使えます。
 
 [最新リリース](https://github.com/GIY0201/V-model-skill/releases/latest) · [リリース履歴](https://github.com/GIY0201/V-model-skill/releases)
 
 | ツール | プロジェクトのルートから見た配置先 |
 | --- | --- |
-| [Codex](https://learn.chatgpt.com/docs/build-skills) | `.agents/skills/plan-system-development/` |
-| [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/plan-system-development/` |
-| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `.gemini/skills/plan-system-development/` |
+| [Codex](https://learn.chatgpt.com/docs/build-skills) | `.agents/skills/vmodel-skill/` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/vmodel-skill/` |
+| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `.gemini/skills/vmodel-skill/` |
 
-新しいセッションで「`plan-system-development` を使って、カフェの引き継ぎ手順を設計してください」と依頼します。認識されないときは、配置先の直下に `SKILL.md` があるか、プロジェクトの信頼設定が適切かを確認してください。
+新しいセッションで「`vmodel-skill` を使って、カフェの引き継ぎ手順を設計してください」と依頼します。認識されないときは、配置先の直下に `SKILL.md` があるか、プロジェクトの信頼設定が適切かを確認してください。
 
 スキルの指示書とチェックツールの既定のメッセージは韓国語です。AI の回答言語は指定できます。チェック結果は `--json` で構造化データとして取得できます。
 
@@ -90,8 +94,8 @@
 [カフェの例](examples/handover.ja.md)が入った**リポジトリのルート**で次のコマンドを 1 つずつ実行します。スキル単体の ZIP にサンプルは含まれません。Windows の Python ランチャーを使う場合は `python3` を `py -3` に置き換えてください。
 
 ```sh
-python3 plan-system-development/scripts/check_design.py examples/handover.ja.md
-python3 plan-system-development/scripts/check_design.py examples/handover.ja.md --final
+python3 vmodel-skill/scripts/check_design.py examples/handover.ja.md
+python3 vmodel-skill/scripts/check_design.py examples/handover.ja.md --final
 ```
 
 | チェック | この例の結果 | 理由 |
@@ -105,14 +109,14 @@ python3 plan-system-development/scripts/check_design.py examples/handover.ja.md 
 `R-01` が変わったと仮定し、見直しが必要な設計とテストを確認します。
 
 ```sh
-python3 plan-system-development/scripts/check_design.py examples/handover.ja.md --changed R-01
+python3 vmodel-skill/scripts/check_design.py examples/handover.ja.md --changed R-01
 ```
 
 `--previous` で 2 つの記録を比較し、`--junit` でプロジェクト、ビルド、環境、基準の版が合うテスト結果を照合します。自動処理には `--json` が使えます。入力形式のエラーは終了コード `2` です。
 
 ツールが読み取るのは `vmodel` ブロックです。元の依頼と照らし合わせ、要求の抜け、テストで目的を確かめられるか、必要な利用者の受け入れが済んでいるかを別途確認してください。
 
-韓国語の資料 · [チェック形式](plan-system-development/references/checks.md) · [記録のひな型](plan-system-development/assets/design-record.md) · [実行と引き継ぎ](plan-system-development/references/execution-modes.md)
+韓国語の資料 · [チェック形式](vmodel-skill/references/checks.md) · [記録のひな型](vmodel-skill/assets/design-record.md) · [実行と引き継ぎ](vmodel-skill/references/execution-modes.md)
 
 </details>
 
@@ -122,4 +126,4 @@ python3 plan-system-development/scripts/check_design.py examples/handover.ja.md 
 
 ## ライセンス
 
-`v-model-skill` のスキル、チェックツール、テスト、ドキュメント、サンプル、図には [Mozilla Public License 2.0](LICENSE)（MPL-2.0）が適用されます。[インストール用パッケージ](plan-system-development/LICENSE)にもライセンスの全文を同梱しています。
+`GIY0201/V-model-skill` のスキル、チェックツール、テスト、ドキュメント、サンプル、図には [Mozilla Public License 2.0](LICENSE)（MPL-2.0）が適用されます。[インストール用パッケージ](vmodel-skill/LICENSE)にもライセンスの全文を同梱しています。

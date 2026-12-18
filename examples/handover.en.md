@@ -47,5 +47,5 @@ Start with a version check on the server, then connect the order screen. Try cha
 Follow the links from R-01 to the affected decisions and tests. Confirm the impact against the actual workflow before repeating any tests.
 
 ```sh
-python3 plan-system-development/scripts/check_design.py examples/handover.en.md --changed R-01
+python3 vmodel-skill/scripts/check_design.py examples/handover.en.md --changed R-01
 ```

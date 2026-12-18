@@ -47,5 +47,5 @@
 从 R-01 开始，沿着关联关系找出受影响的设计决定和测试。先确认实际工作流程受到的影响，再决定重做哪些测试。
 
 ```sh
-python3 plan-system-development/scripts/check_design.py examples/handover.zh-CN.md --changed R-01
+python3 vmodel-skill/scripts/check_design.py examples/handover.zh-CN.md --changed R-01
 ```

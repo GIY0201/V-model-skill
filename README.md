@@ -6,13 +6,15 @@
 
 **목표를 말하면 AI가 중요한 결정을 묻고, 무엇부터 만들지와 각 단계에서 어떻게 확인할지를 하나의 `design.md`에 정리합니다.**
 
-[바로 시작](#시작하기) · [설치](#설치) · [설계 예제](examples/handover.ko.md) · [검사기](#검증)　|　[v1.2.0](https://github.com/GIY0201/V-model-skill/releases/tag/v1.2.0) · [MPL-2.0](LICENSE)
+[바로 시작](#시작하기) · [설치](#설치) · [설계 예제](examples/handover.ko.md) · [검사기](#검증)　|　[v1.3.0](https://github.com/GIY0201/V-model-skill/releases/tag/v1.3.0) · [MPL-2.0](LICENSE)
 
 앱 하나부터 센서·펌웨어·앱이 연결된 시스템까지 같은 스킬을 씁니다. GitHub Spec Kit 설치 없이 일반 채팅에서 시작할 수 있습니다.
 
+**설치 후 바로 호출**　Codex에서는 `$vmodel-skill`, Claude Code에서는 `/vmodel-skill` 뒤에 목표를 적으세요.
+
 ## 시작하기
 
-[SKILL.md](plan-system-development/SKILL.md)를 대화에 첨부하거나 본문을 붙여 넣은 뒤 아래처럼 요청하세요. 코딩 에이전트에 [설치](#설치)했다면 바로 요청해도 됩니다.
+[SKILL.md](vmodel-skill/SKILL.md)를 대화에 첨부하거나 본문을 붙여 넣은 뒤 아래처럼 요청하세요. 코딩 에이전트에 [설치](#설치)했다면 바로 요청해도 됩니다.
 
 ```text
 교대할 때 직원이 변경 전 주문을 보고
@@ -47,7 +49,7 @@ V모델은 설계할 때 그 결정을 어떻게 확인할지도 정합니다. �
 - **실제 장치** — 정지 명령 뒤에 정말 물이 멎는지 측정합니다. 펌프가 없으면 실물 시험은 보류합니다.
 - **변경** — 센서 단위가 바뀌면 변환식과 임곗값, 관련 시험을 다시 확인합니다. 독립적인 화면 서식은 유지합니다.
 
-[기능별 설계 깊이와 고장 분석 사례](plan-system-development/references/design-workflow.md)
+[기능별 설계 깊이와 고장 분석 사례](vmodel-skill/references/design-workflow.md)
 
 </details>
 
@@ -57,18 +59,20 @@ V모델은 설계할 때 그 결정을 어떻게 확인할지도 정합니다. �
 
 **코딩 에이전트**에서는 다음 순서로 설치합니다.
 
-1. 설치용 [plan-system-development-v1.2.0.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.2.0/plan-system-development-v1.2.0.zip)을 내려받아 압축을 풉니다. 예제와 테스트까지 필요하면 [이 버전의 소스 코드](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.2.0.zip)를 받으세요.
-2. `plan-system-development/` 폴더 전체를 작업할 프로젝트에 복사합니다. 기존 설치본이 있다면 로컬 수정 사항을 먼저 확인하세요.
+1. 설치용 [vmodel-skill-v1.3.0.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.3.0/vmodel-skill-v1.3.0.zip)을 내려받아 압축을 풉니다. 예제와 테스트까지 필요하면 [이 버전의 소스 코드](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.3.0.zip)를 받으세요.
+2. `vmodel-skill/` 폴더 전체를 작업할 프로젝트에 복사합니다.
+
+**이전 버전에서 업데이트**　수정한 내용을 백업하고 프로젝트와 전역 설치 경로에서 예전 스킬 폴더나 링크를 밖으로 옮기세요. 새 ZIP에 들어 있는 `vmodel-skill/`만 설치한 뒤 새 세션을 여세요. 기존 `design.md`는 그대로 사용합니다.
 
 [최신 릴리스](https://github.com/GIY0201/V-model-skill/releases/latest) · [버전 이력](https://github.com/GIY0201/V-model-skill/releases)
 
 | 도구 | 프로젝트 루트 기준 최종 경로 |
 | --- | --- |
-| [Codex](https://learn.chatgpt.com/docs/build-skills) | `.agents/skills/plan-system-development/` |
-| [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/plan-system-development/` |
-| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `.gemini/skills/plan-system-development/` |
+| [Codex](https://learn.chatgpt.com/docs/build-skills) | `.agents/skills/vmodel-skill/` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/vmodel-skill/` |
+| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `.gemini/skills/vmodel-skill/` |
 
-새 세션을 열고 “`plan-system-development`로 카페 주문 인계 과정을 설계해 줘”라고 요청하세요. 스킬이 보이지 않으면 위 경로 바로 아래에 `SKILL.md`가 있는지와 프로젝트 신뢰 설정을 확인합니다.
+새 세션을 열고 “`vmodel-skill`로 카페 주문 인계 과정을 설계해 줘”라고 요청하세요. 스킬이 보이지 않으면 위 경로 바로 아래에 `SKILL.md`가 있는지와 프로젝트 신뢰 설정을 확인합니다.
 
 ## 진행 방식
 
@@ -87,8 +91,8 @@ V모델은 설계할 때 그 결정을 어떻게 확인할지도 정합니다. �
 [카페 예제](examples/handover.ko.md)가 있는 **저장소 루트**에서 두 명령을 각각 실행하세요. 설치용 ZIP에는 예제가 없습니다. Windows Python 런처를 쓴다면 `python3` 대신 `py -3`을 사용하세요.
 
 ```sh
-python3 plan-system-development/scripts/check_design.py examples/handover.ko.md
-python3 plan-system-development/scripts/check_design.py examples/handover.ko.md --final
+python3 vmodel-skill/scripts/check_design.py examples/handover.ko.md
+python3 vmodel-skill/scripts/check_design.py examples/handover.ko.md --final
 ```
 
 | 검사 | 예제 결과 | 이유 |
@@ -102,14 +106,14 @@ python3 plan-system-development/scripts/check_design.py examples/handover.ko.md 
 `R-01`이 바뀌었다고 가정해 재검토할 항목을 찾습니다.
 
 ```sh
-python3 plan-system-development/scripts/check_design.py examples/handover.ko.md --changed R-01
+python3 vmodel-skill/scripts/check_design.py examples/handover.ko.md --changed R-01
 ```
 
 `--previous`로 두 기록을 비교하고, `--junit`으로 프로젝트·빌드·환경·기준이 맞는 시험 결과를 연결합니다. `--json`은 도구 연동에 사용합니다. 입력 형식 오류는 종료 코드 `2`입니다.
 
 검사기는 문서의 `vmodel` 블록을 읽습니다. 원래 요청이 빠지지 않았는지, 시험이 실제 목표를 입증하는지, 필요한 사용자 인수를 받았는지는 별도로 확인하세요.
 
-[검사 형식과 명령](plan-system-development/references/checks.md) · [설계 양식](plan-system-development/assets/design-record.md) · [실행과 인계 사례](plan-system-development/references/execution-modes.md)
+[검사 형식과 명령](vmodel-skill/references/checks.md) · [설계 양식](vmodel-skill/assets/design-record.md) · [실행과 인계 사례](vmodel-skill/references/execution-modes.md)
 
 </details>
 
@@ -119,4 +123,4 @@ python3 plan-system-development/scripts/check_design.py examples/handover.ko.md 
 
 ## 라이선스
 
-`v-model-skill`의 스킬, 검사기, 테스트, 문서, 예제와 그림에는 [Mozilla Public License 2.0](LICENSE)이 적용됩니다. 설치용 스킬 폴더에도 [라이선스 원문](plan-system-development/LICENSE)을 포함했습니다.
+`GIY0201/V-model-skill`의 스킬, 검사기, 테스트, 문서, 예제와 그림에는 [Mozilla Public License 2.0](LICENSE)이 적용됩니다. 설치용 스킬 폴더에도 [라이선스 원문](vmodel-skill/LICENSE)을 포함했습니다.

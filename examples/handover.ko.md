@@ -47,5 +47,5 @@
 R-01에서 연결된 결정과 시험을 따라가 보세요. 실제 업무에 어떤 영향이 있는지 확인한 뒤 필요한 시험만 다시 진행합니다.
 
 ```sh
-python3 plan-system-development/scripts/check_design.py examples/handover.ko.md --changed R-01
+python3 vmodel-skill/scripts/check_design.py examples/handover.ko.md --changed R-01
 ```

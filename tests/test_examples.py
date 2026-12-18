@@ -9,7 +9,7 @@ import unittest
 from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILL = ROOT / "plan-system-development"
+SKILL = ROOT / "vmodel-skill"
 LANGUAGES = {"en": "README.en.md", "ko": "README.md",
              "zh-CN": "README.zh-CN.md", "ja": "README.ja.md"}
 
@@ -22,6 +22,19 @@ def check(path, *flags):
 
 
 class PublicExamples(unittest.TestCase):
+    def test_skill_identity_and_invocation(self):
+        entry = SKILL / "SKILL.md"
+        self.assertEqual(list(ROOT.glob("*/SKILL.md")), [entry])
+        header = entry.read_text(encoding="utf-8").split("\n---\n", 1)[0]
+        self.assertIn(f"name: {SKILL.name}", header.splitlines())
+        for lang, readme in LANGUAGES.items():
+            with self.subTest(language=lang):
+                doc = (ROOT / readme).read_text(encoding="utf-8")
+                for prefix in ("$", "/"):
+                    self.assertIn(f"`{prefix}{SKILL.name}`", doc)
+                for folder in (".agents", ".claude", ".gemini"):
+                    self.assertIn(f"`{folder}/skills/{SKILL.name}/`", doc)
+
     def test_license_in_source_and_standalone_skill(self):
         text = (ROOT / "LICENSE").read_text(encoding="utf-8")
         self.assertEqual(text, (SKILL / "LICENSE").read_text(encoding="utf-8"))
@@ -109,7 +122,7 @@ class PublicExamples(unittest.TestCase):
                 doc = (ROOT / readme).read_text(encoding="utf-8")
                 example = f"examples/handover.{lang}.md"
                 self.assertIn(f"]({example})", doc)
-                cmd = f"python3 plan-system-development/scripts/check_design.py {example}"
+                cmd = f"python3 {SKILL.name}/scripts/check_design.py {example}"
                 self.assertIn(cmd + "\n" + cmd + " --final", doc)
                 code, plan = check(example)
                 self.assertEqual(code, 0, plan)

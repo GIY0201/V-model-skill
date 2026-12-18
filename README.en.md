@@ -6,13 +6,15 @@
 
 **Describe the outcome you need. Your AI asks about the decisions that matter, then records what to build first and how to verify each step in `design.md`.**
 
-[Quick start](#start) · [Installation](#installation) · [Example design](examples/handover.en.md) · [Checker](#verification)　|　[v1.2.0](https://github.com/GIY0201/V-model-skill/releases/tag/v1.2.0) · [MPL-2.0](LICENSE)
+[Quick start](#start) · [Installation](#installation) · [Example design](examples/handover.en.md) · [Checker](#verification)　|　[v1.3.0](https://github.com/GIY0201/V-model-skill/releases/tag/v1.3.0) · [MPL-2.0](LICENSE)
 
 One skill works for a standalone app or a system that combines sensors, firmware, and software. You can start in a chat without installing GitHub Spec Kit.
 
+**After installation**　Type `$vmodel-skill` in Codex or `/vmodel-skill` in Claude Code, followed by your goal.
+
 ## Start
 
-Attach [SKILL.md](plan-system-development/SKILL.md) or paste its contents into your chat. If your coding agent already has the [skill installed](#installation), go straight to the prompt.
+Attach [SKILL.md](vmodel-skill/SKILL.md) or paste its contents into your chat. If your coding agent already has the [skill installed](#installation), go straight to the prompt.
 
 ```text
 Our baristas sometimes use old orders
@@ -48,7 +50,7 @@ In an irrigation system, a visual check may be enough for a display color. A pum
 - **Physical device** — Measure whether water actually stops flowing after the command. Leave this test open if the pump is unavailable.
 - **Change impact** — If the sensor changes units, revisit conversions, thresholds, and related tests. Keep unrelated screen styling intact.
 
-[Design depth and failure analysis examples in Korean](plan-system-development/references/design-workflow.md)
+[Design depth and failure analysis examples in Korean](vmodel-skill/references/design-workflow.md)
 
 </details>
 
@@ -58,18 +60,20 @@ In an irrigation system, a visual check may be enough for a display color. A pum
 
 **For coding agents**, install the folder in your project.
 
-1. Download and extract [plan-system-development-v1.2.0.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.2.0/plan-system-development-v1.2.0.zip). For the examples and tests, get the [source archive for this version](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.2.0.zip).
-2. Copy the entire `plan-system-development/` folder into one of the locations below. Check for local edits before replacing an existing installation.
+1. Download and extract [vmodel-skill-v1.3.0.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.3.0/vmodel-skill-v1.3.0.zip). For the examples and tests, get the [source archive for this version](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.3.0.zip).
+2. Copy the entire `vmodel-skill/` folder into one of the locations below.
+
+**Upgrading**　Back up local changes and move the old skill folder or link out of both project and user skill directories. Install only `vmodel-skill/` from the new ZIP and open a new session. Keep your existing `design.md`.
 
 [Latest release](https://github.com/GIY0201/V-model-skill/releases/latest) · [Release history](https://github.com/GIY0201/V-model-skill/releases)
 
 | Tool | Final path from the project root |
 | --- | --- |
-| [Codex](https://learn.chatgpt.com/docs/build-skills) | `.agents/skills/plan-system-development/` |
-| [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/plan-system-development/` |
-| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `.gemini/skills/plan-system-development/` |
+| [Codex](https://learn.chatgpt.com/docs/build-skills) | `.agents/skills/vmodel-skill/` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/vmodel-skill/` |
+| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `.gemini/skills/vmodel-skill/` |
 
-Start a new session and ask, “Use `plan-system-development` to design the café handover.” If the skill is missing, check that `SKILL.md` sits directly inside the destination folder and review the project’s trust settings.
+Start a new session and ask, “Use `vmodel-skill` to design the café handover.” If the skill is missing, check that `SKILL.md` sits directly inside the destination folder and review the project’s trust settings.
 
 The instructions and default checker messages are in Korean. Request your preferred response language in chat or use `--json` for structured results.
 
@@ -90,8 +94,8 @@ Check **whether tests are linked to the design** and **whether they passed** sep
 Run each command from the **repository root** with the [café example](examples/handover.en.md). The smaller skill package omits examples. With the Windows Python launcher, use `py -3` in place of `python3`.
 
 ```sh
-python3 plan-system-development/scripts/check_design.py examples/handover.en.md
-python3 plan-system-development/scripts/check_design.py examples/handover.en.md --final
+python3 vmodel-skill/scripts/check_design.py examples/handover.en.md
+python3 vmodel-skill/scripts/check_design.py examples/handover.en.md --final
 ```
 
 | Check | Expected result | Why |
@@ -105,14 +109,14 @@ python3 plan-system-development/scripts/check_design.py examples/handover.en.md 
 Mark `R-01` as changed to see which decisions and checks need review.
 
 ```sh
-python3 plan-system-development/scripts/check_design.py examples/handover.en.md --changed R-01
+python3 vmodel-skill/scripts/check_design.py examples/handover.en.md --changed R-01
 ```
 
 Use `--previous` to compare records, `--junit` to match results by project, build, environment, and criteria revision, or `--json` for automation. Invalid input returns `2`.
 
 The checker reads the `vmodel` block. Review the original request for missing requirements, confirm the tests measure the intended outcome, and obtain any necessary user acceptance separately.
 
-Further reading in Korean · [Checker format](plan-system-development/references/checks.md) · [Record template](plan-system-development/assets/design-record.md) · [Execution and handover](plan-system-development/references/execution-modes.md)
+Further reading in Korean · [Checker format](vmodel-skill/references/checks.md) · [Record template](vmodel-skill/assets/design-record.md) · [Execution and handover](vmodel-skill/references/execution-modes.md)
 
 </details>
 
@@ -122,4 +126,4 @@ Further reading in Korean · [Checker format](plan-system-development/references
 
 ## License
 
-The skill, checker, tests, documentation, examples, and diagrams in `v-model-skill` are licensed under the [Mozilla Public License 2.0](LICENSE) (MPL-2.0). The [installable skill](plan-system-development/LICENSE) includes a copy of the license.
+The skill, checker, tests, documentation, examples, and diagrams in `GIY0201/V-model-skill` are licensed under the [Mozilla Public License 2.0](LICENSE) (MPL-2.0). The [installable skill](vmodel-skill/LICENSE) includes a copy of the license.

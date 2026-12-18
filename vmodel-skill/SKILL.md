@@ -1,9 +1,9 @@
 ---
-name: plan-system-development
+name: vmodel-skill
 description: 사용자의 목표를 대화로 구체화하고 소프트웨어 또는 하드웨어·펌웨어·소프트웨어 결합 시스템을 설계한다. 요구·구조·구현 순서와 검증을 연결하고, 설계 누락·변경 영향·고장 위험·시험 결과를 검토하거나, 설계를 인계하고 승인된 개발을 단계별 또는 목표까지 연속 진행할 때 사용한다.
 license: MPL-2.0
 metadata:
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 <!-- SPDX-License-Identifier: MPL-2.0 -->

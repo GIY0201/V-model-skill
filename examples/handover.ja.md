@@ -47,5 +47,5 @@
 R-01 から関連する設計とテストをたどります。実際の業務への影響を確かめ、必要なテストだけを再実行します。
 
 ```sh
-python3 plan-system-development/scripts/check_design.py examples/handover.ja.md --changed R-01
+python3 vmodel-skill/scripts/check_design.py examples/handover.ja.md --changed R-01
 ```
