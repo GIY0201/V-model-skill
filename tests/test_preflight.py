@@ -106,6 +106,32 @@ class Candidate(unittest.TestCase):
             "attempt", "--phase", phase, "--proof", proof_id, "--ref", task, "--event", event, ok=ok
         )
 
+    def test_redirected_output_and_launcher_path_are_utf8(self):
+        env = dict(os.environ, PYTHONIOENCODING="cp1252")
+        for script, args in [
+            ("check_design", [self.record, "--json"]),
+            ("dashboard", [self.record, "--json"]),
+            ("progress", ["status", self.record]),
+            ("dashboard", [self.record, "--launcher"]),
+        ]:
+            result = subprocess.run(
+                [sys.executable, "-B", str(SCRIPTS / (script + ".py")), *args],
+                env=env, capture_output=True, timeout=10,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            data = result.stdout.decode("utf-8").strip()
+            if args[-1] == "--launcher":
+                self.assertTrue(Path(data).is_file())
+                self.assertIn("한글", data)
+            else:
+                self.assertIsInstance(json.loads(data), dict)
+
+    def test_loopback_start_does_not_wait_for_dns(self):
+        with patch("socket.getfqdn", side_effect=AssertionError("reverse DNS")):
+            with ui.server(self.record) as listener:
+                self.assertEqual(listener.server_name, "127.0.0.1")
+                self.assertEqual(listener.server_port, listener.socket.getsockname()[1])
+
     def test_V43_dependency_priority_risk_and_stable_order(self):
         a = self.a
         for suffix, deps in [

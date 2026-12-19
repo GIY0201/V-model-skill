@@ -17,7 +17,7 @@ import time
 from urllib.parse import urlsplit
 from zipfile import ZipFile
 
-EXPECTED = "254c6023300f44b25022442ce592d56d549a6a51e42da565a1a67679e6f21bc6"
+EXPECTED = "06e782a460cd3adfd043c42953965ddb59e3bbf6811c3e7fd9f7260c682d22a4"
 
 
 def check(condition, reason):
@@ -58,7 +58,7 @@ def probe(archive):
             capture_output=True,
             timeout=10,
         )
-        check(result.returncode == 0, "launcher creation")
+        check(result.returncode == 0, "launcher creation " + result.stderr.decode("utf-8", "replace")[-512:])
         project = project.rename(root / "B & % ! 한글")
         exe = project / ("VModel." + ext)
         check(exe.is_file(), "expected native launcher")

@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import secrets
 import shlex
+from socketserver import TCPServer
 import sys
 import webbrowser
 
@@ -153,7 +154,14 @@ def server(record, facts=None):
                 # A browser may cancel a previous refresh before reading all of the HTML.
                 self.close_connection = True
 
-    listener = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    class LoopbackServer(ThreadingHTTPServer):
+        def server_bind(self):
+            # The server only ever advertises its numeric loopback address.
+            # HTTPServer.server_bind would wait for an unnecessary reverse DNS lookup.
+            TCPServer.server_bind(self)
+            self.server_name, self.server_port = self.server_address[:2]
+
+    listener = LoopbackServer(("127.0.0.1", 0), Handler)
     listener.address = "127.0.0.1:" + str(listener.server_port)
     listener.url = "http://" + listener.address + route
     return listener
@@ -236,4 +244,8 @@ def main():
 
 
 if __name__ == "__main__":
+    # Isolated Python on Windows ignores PYTHONIOENCODING. Pipes carry UTF-8 JSON and paths.
+    for stream in (sys.stdout, sys.stderr):
+        if stream is not None and not stream.isatty():
+            stream.reconfigure(encoding="utf-8")
     sys.exit(main())

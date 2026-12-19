@@ -14,6 +14,8 @@ def main():
     parser.add_argument("args", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     if args.command == "path":
+        if hasattr(sys.stdout, "reconfigure") and not sys.stdout.isatty():
+            sys.stdout.reconfigure(encoding="utf-8")
         print(base)
         return 0
     return subprocess.call([sys.executable, "-I", str(base / "scripts" / commands[args.command]), *args.args])
