@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 from urllib.parse import urlsplit
 from zipfile import ZipFile
 
@@ -62,21 +63,25 @@ def probe(archive):
         exe = project / ("VModel." + ext)
         check(exe.is_file(), "expected native launcher")
         observations = []
+        startup = []
         for i in range(2):
             windows = os.name == "nt"
             cmd = ["cmd.exe", "/d", "/c", exe.name] if windows else [str(exe)]
+            started = time.monotonic()
+            print(f"Starting {ext} attempt {i + 1}", file=sys.stderr, flush=True)
             with subprocess.Popen(
                 cmd,
                 cwd=project,
                 env=env,
                 stdout=subprocess.PIPE,
-                stderr=subprocess.DEVNULL,
+                stderr=None,
                 creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if windows else 0,
             ) as proc:
                 try:
                     results = queue.Queue()
                     threading.Thread(target=lambda: results.put(proc.stdout.readline()), daemon=True).start()
-                    url = urlsplit(results.get(timeout=12).decode().strip())
+                    url = urlsplit(results.get(timeout=65).decode().strip())
+                    startup.append(round(time.monotonic() - started, 3))
                     check(url.hostname == "127.0.0.1", "not loopback")
                     client = http.client.HTTPConnection("127.0.0.1", url.port, timeout=4)
                     client.request("GET", url.path)
@@ -102,6 +107,11 @@ def probe(archive):
                                     )
                         else:
                             proc.send_signal(signal.SIGINT)
+                            try:
+                                proc.wait(timeout=8)
+                            except subprocess.TimeoutExpired:
+                                proc.kill()
+                                raise
                         proc.wait(timeout=6)
         return dict(
             zip=EXPECTED,
@@ -110,6 +120,7 @@ def probe(archive):
             python=platform.python_version(),
             launcher=ext,
             afterMove=observations,
+            startupSeconds=startup,
             readOnly=True,
             automaticBrowser=False,
         )

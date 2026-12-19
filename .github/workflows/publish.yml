@@ -40,4 +40,3 @@ jobs:
           gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -p "$wheel" -p "$sdist"
           printf '%s  %s\n' "$WHEEL" "$wheel" "$SDIST" "$sdist" | sha256sum --strict --check
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
-

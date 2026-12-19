@@ -89,6 +89,7 @@ def pack(path, files):
     with ZipFile(path, "x") as z:
         for name, data in sorted(files.items()):
             info = ZipInfo(name)
+            info.create_system = 3
             info.external_attr = 0o100644 << 16
             z.writestr(info, data, compress_type=ZIP_DEFLATED, compresslevel=9)
 
