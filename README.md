@@ -6,11 +6,34 @@
 
 **목표를 말하면 AI가 중요한 결정을 묻고, 무엇부터 만들지와 각 단계에서 어떻게 확인할지를 하나의 `design.md`에 정리합니다.**
 
-[바로 시작](#시작하기) · [설치](#설치) · [설계 예제](examples/handover.ko.md) · [검사기](#검증)　|　[v1.3.0](https://github.com/GIY0201/V-model-skill/releases/tag/v1.3.0) · [MPL-2.0](LICENSE)
+[바로 시작](#시작하기) · [설치](#설치) · [설계 예제](examples/handover.ko.md) · [검사기](#검증)　|　[v1.4.0](https://github.com/GIY0201/V-model-skill/releases/tag/v1.4.0) · [MPL-2.0](LICENSE)
 
 앱 하나부터 센서·펌웨어·앱이 연결된 시스템까지 같은 스킬을 씁니다. GitHub Spec Kit 설치 없이 일반 채팅에서 시작할 수 있습니다.
 
 **설치 후 바로 호출**　Codex에서는 `$vmodel-skill`, Claude Code에서는 `/vmodel-skill` 뒤에 목표를 적으세요.
+
+**v1.4.0**　한국어 현황판에서 구성도와 동작 흐름, 검증 근거를 확인하세요. 프로젝트별로 [자동 기록을 연결](vmodel-skill/references/progress.md)하면 다른 AI가 이어서 작업할 수 있습니다.
+
+[설치 ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.4.0/vmodel-skill-v1.4.0.zip) · [Python wheel](https://github.com/GIY0201/V-model-skill/releases/download/v1.4.0/vmodel_skill-1.4.0-py3-none-any.whl)
+
+Python 패키지는 선택 사항입니다. 빈 가상 환경에서 로컬 wheel을 설치한 뒤 `vmodel-skill path`로 스킬 위치를 확인하세요. AI 도구에 등록하거나 프로젝트 연결을 켜는 작업은 별도입니다.
+
+```sh
+python -m pip install --no-index ./vmodel_skill-1.4.0-py3-none-any.whl
+vmodel-skill path
+```
+
+**오프라인에서 예제 확인**　소스 또는 설치 ZIP은 압축을 풀고 상위 폴더에서 첫 명령을 실행하세요. wheel은 두 번째 명령에서 SKILL_PATH를 위 경로로 바꾸세요. Windows에서는 python3 대신 py -3을 씁니다.
+
+```sh
+python3 -I vmodel-skill/scripts/dashboard.py vmodel-skill/examples/locker.ko.md -o locker.html
+```
+
+```sh
+vmodel-skill dashboard "SKILL_PATH/examples/locker.ko.md" -o locker.html
+```
+
+locker.html을 열고 **동작 흐름 → 문 열림 확인 → 응답 유실**을 선택하세요. **검증 근거**에서 V-missing의 차단 이유를, **오픈소스 및 글꼴 고지**에서 라이선스를 확인하세요.
 
 ## 시작하기
 
@@ -59,7 +82,7 @@ V모델은 설계할 때 그 결정을 어떻게 확인할지도 정합니다. �
 
 **코딩 에이전트**에서는 다음 순서로 설치합니다.
 
-1. 설치용 [vmodel-skill-v1.3.0.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.3.0/vmodel-skill-v1.3.0.zip)을 내려받아 압축을 풉니다. 예제와 테스트까지 필요하면 [이 버전의 소스 코드](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.3.0.zip)를 받으세요.
+1. 설치용 [vmodel-skill-v1.4.0.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.4.0/vmodel-skill-v1.4.0.zip)을 내려받아 압축을 풉니다. 예제와 테스트까지 필요하면 [이 버전의 소스 코드](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.4.0.zip)를 받으세요.
 2. `vmodel-skill/` 폴더 전체를 작업할 프로젝트에 복사합니다.
 
 **이전 버전에서 업데이트**　수정한 내용을 백업하고 프로젝트와 전역 설치 경로에서 예전 스킬 폴더나 링크를 밖으로 옮기세요. 새 ZIP에 들어 있는 `vmodel-skill/`만 설치한 뒤 새 세션을 여세요. 기존 `design.md`는 그대로 사용합니다.
@@ -84,11 +107,19 @@ V모델은 설계할 때 그 결정을 어떻게 확인할지도 정합니다. �
 
 파일을 쓸 수 없으면 설계 기록을 Markdown으로 받습니다. 다른 AI에 넘길 때도 미결 질문, 승인 범위와 실행하지 못한 시험을 함께 남깁니다.
 
+## 프로젝트 현황판
+
+[무인 보관함](vmodel-skill/examples/locker.ko.md) 예시를 열고 **동작 흐름**에서 수령 승인과 문 열림 확인을 바꿔 보세요. 기능과 상황에 맞춰 시퀀스·활동·상태 그림이 달라집니다. [설계 기록과 실행 파일 만들기](vmodel-skill/references/dashboard.md)
+
+```sh
+python3 -I vmodel-skill/scripts/dashboard.py vmodel-skill/examples/locker.ko.md --serve
+```
+
 ## 검증
 
 **설계에 시험이 연결됐는지**와 **그 시험을 통과했는지**를 나눠 확인합니다. Python 3.9 이상이면 추가 패키지 없이 실행할 수 있습니다.
 
-[카페 예제](examples/handover.ko.md)가 있는 **저장소 루트**에서 두 명령을 각각 실행하세요. 설치용 ZIP에는 예제가 없습니다. Windows Python 런처를 쓴다면 `python3` 대신 `py -3`을 사용하세요.
+[카페 예제](examples/handover.ko.md)가 있는 **저장소 루트**에서 두 명령을 각각 실행하세요. 설치 ZIP에는 보관함 예제만 포함됩니다. Windows Python 런처를 쓴다면 `python3` 대신 `py -3`을 사용하세요.
 
 ```sh
 python3 vmodel-skill/scripts/check_design.py examples/handover.ko.md

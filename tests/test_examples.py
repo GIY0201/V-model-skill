@@ -97,15 +97,17 @@ class PublicExamples(unittest.TestCase):
 
     def test_release_links_and_contributors(self):
         source = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-        version = re.search(r'^  version: "(\d+\.\d+\.\d+)"$', source, re.M)
+        version = re.search(r'^  version: "(\d+\.\d+\.\d+(?:rc\d+)?)"$', source, re.M)
         self.assertIsNotNone(version)
-        tag = "v" + version.group(1)
+        candidate = version.group(1)
+        tag = "v1.3.0" if "rc" in candidate else "v"+candidate
         repo = "https://github.com/GIY0201/V-model-skill"
         releases = repo + "/releases"
         for lang, readme in LANGUAGES.items():
             with self.subTest(language=lang):
                 doc = (ROOT / readme).read_text(encoding="utf-8")
                 links = re.findall(r"\]\((https://[^)]+)\)", doc)
+                self.assertIn(candidate,doc)
                 self.assertIn(f"{releases}/tag/{tag}", links)
                 self.assertIn(f"{releases}/download/{tag}/{SKILL.name}-{tag}.zip", links)
                 self.assertIn(f"{repo}/archive/refs/tags/{tag}.zip", links)

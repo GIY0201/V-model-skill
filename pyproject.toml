@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "vmodel-skill"
+version = "1.4.0"
+description = "V-model system design, evidence checks and an offline project dashboard"
+requires-python = ">=3.9"
+license = "MPL-2.0"
+license-files = ["LICENSE"]
+readme = "PYPI.md"
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/GIY0201/V-model-skill"
+Documentation = "https://github.com/GIY0201/V-model-skill/blob/v1.4.0/README.md"
+Releases = "https://github.com/GIY0201/V-model-skill/releases"
+Issues = "https://github.com/GIY0201/V-model-skill/issues"
+
+[project.scripts]
+vmodel-skill = "vmodel_skill:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["python/vmodel_skill"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"vmodel-skill" = "vmodel_skill/vmodel-skill"
+
+[tool.hatch.build.targets.sdist]
+include = ["/python/vmodel_skill", "/vmodel-skill", "/pyproject.toml", "/README.md", "/PYPI.md", "/LICENSE"]
+exclude = ["__pycache__", "*.pyc"]
+
+[tool.hatch.build.targets.sdist.force-include]
+"vmodel-skill" = "vmodel-skill"

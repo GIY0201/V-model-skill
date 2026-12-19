@@ -6,11 +6,34 @@
 
 **Describe the outcome you need. Your AI asks about the decisions that matter, then records what to build first and how to verify each step in `design.md`.**
 
-[Quick start](#start) · [Installation](#installation) · [Example design](examples/handover.en.md) · [Checker](#verification)　|　[v1.3.0](https://github.com/GIY0201/V-model-skill/releases/tag/v1.3.0) · [MPL-2.0](LICENSE)
+[Quick start](#start) · [Installation](#installation) · [Example design](examples/handover.en.md) · [Checker](#verification)　|　[v1.4.0](https://github.com/GIY0201/V-model-skill/releases/tag/v1.4.0) · [MPL-2.0](LICENSE)
 
 One skill works for a standalone app or a system that combines sensors, firmware, and software. You can start in a chat without installing GitHub Spec Kit.
 
 **After installation**　Type `$vmodel-skill` in Codex or `/vmodel-skill` in Claude Code, followed by your goal.
+
+**v1.4.0**　Explore architecture, behavior and test evidence in the Korean dashboard. [Connect project recording](vmodel-skill/references/progress.md) to hand off work between AI tools.
+
+[Skill ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.4.0/vmodel-skill-v1.4.0.zip) · [Python wheel](https://github.com/GIY0201/V-model-skill/releases/download/v1.4.0/vmodel_skill-1.4.0-py3-none-any.whl)
+
+The Python package is optional. Install the local wheel in a fresh virtual environment and locate the skill with `vmodel-skill path`. Registering the skill with an AI tool and connecting a project are separate steps.
+
+```sh
+python -m pip install --no-index ./vmodel_skill-1.4.0-py3-none-any.whl
+vmodel-skill path
+```
+
+**Open the example offline**　For source or skill ZIP, extract and run the first command in the parent folder. For a wheel, replace SKILL_PATH in the second command with the path printed above. On Windows use py -3 for python3.
+
+```sh
+python3 -I vmodel-skill/scripts/dashboard.py vmodel-skill/examples/locker.ko.md -o locker.html
+```
+
+```sh
+vmodel-skill dashboard "SKILL_PATH/examples/locker.ko.md" -o locker.html
+```
+
+Open locker.html. Follow **동작 흐름 → 문 열림 확인 → 응답 유실** (flow → door check → lost response). In **검증 근거** (evidence), find why V-missing is blocked. Open **오픈소스 및 글꼴 고지** for licenses.
 
 ## Start
 
@@ -60,7 +83,7 @@ In an irrigation system, a visual check may be enough for a display color. A pum
 
 **For coding agents**, install the folder in your project.
 
-1. Download and extract [vmodel-skill-v1.3.0.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.3.0/vmodel-skill-v1.3.0.zip). For the examples and tests, get the [source archive for this version](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.3.0.zip).
+1. Download and extract [vmodel-skill-v1.4.0.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.4.0/vmodel-skill-v1.4.0.zip). For the examples and tests, get the [source archive for this version](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.4.0.zip).
 2. Copy the entire `vmodel-skill/` folder into one of the locations below.
 
 **Upgrading**　Back up local changes and move the old skill folder or link out of both project and user skill directories. Install only `vmodel-skill/` from the new ZIP and open a new session. Keep your existing `design.md`.
@@ -87,11 +110,19 @@ The instructions and default checker messages are in Korean. Request your prefer
 
 If the AI cannot write files, ask for Markdown. Keep open questions, approved actions, and tests that could not run in the record when switching tools.
 
+## Project dashboard
+
+Open the [locker example](vmodel-skill/examples/locker.ko.md) and select **동작 흐름**. Switch features to see sequence, activity or state diagrams and the related checks. [Record and launcher guide](vmodel-skill/references/dashboard.md) (Korean).
+
+```sh
+python3 -I vmodel-skill/scripts/dashboard.py vmodel-skill/examples/locker.ko.md --serve
+```
+
 ## Verification
 
 Check **whether tests are linked to the design** and **whether they passed** separately. The optional checker uses the Python 3.9+ standard library.
 
-Run each command from the **repository root** with the [café example](examples/handover.en.md). The smaller skill package omits examples. With the Windows Python launcher, use `py -3` in place of `python3`.
+Run each command from the **repository root** with the [café example](examples/handover.en.md). The skill ZIP includes the locker example only. With the Windows Python launcher, use `py -3` in place of `python3`.
 
 ```sh
 python3 vmodel-skill/scripts/check_design.py examples/handover.en.md

@@ -6,11 +6,34 @@
 
 **说出你想实现的目标。AI 会先和你确认关键决策，再把开发顺序和每一步的验证方法写进同一份 `design.md`。**
 
-[快速开始](#快速开始) · [安装](#安装) · [设计示例](examples/handover.zh-CN.md) · [检查工具](#验证)　|　[v1.3.0](https://github.com/GIY0201/V-model-skill/releases/tag/v1.3.0) · [MPL-2.0](LICENSE)
+[快速开始](#快速开始) · [安装](#安装) · [设计示例](examples/handover.zh-CN.md) · [检查工具](#验证)　|　[v1.4.0](https://github.com/GIY0201/V-model-skill/releases/tag/v1.4.0) · [MPL-2.0](LICENSE)
 
 同一个技能既能用于开发独立应用，也能用于设计由传感器、固件和软件组成的系统。无需安装 GitHub Spec Kit，在普通对话中就能开始。
 
 **安装后调用**　在 Codex 中输入 `$vmodel-skill`，在 Claude Code 中输入 `/vmodel-skill`，然后写下你的目标。
+
+**v1.4.0**　使用韩语仪表板查看架构、运行流程和验证依据。为项目[启用自动记录](vmodel-skill/references/progress.md)后，可将工作交接给另一个 AI。
+
+[技能 ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.4.0/vmodel-skill-v1.4.0.zip) · [Python wheel](https://github.com/GIY0201/V-model-skill/releases/download/v1.4.0/vmodel_skill-1.4.0-py3-none-any.whl)
+
+Python 包为可选项。在全新的虚拟环境中安装本地 wheel，使用 `vmodel-skill path` 查看技能位置。注册到 AI 工具和连接项目需要分别操作。
+
+```sh
+python -m pip install --no-index ./vmodel_skill-1.4.0-py3-none-any.whl
+vmodel-skill path
+```
+
+**离线查看示例**　使用源码或技能 ZIP 时，解压后在上级目录运行第一条命令。使用 wheel 时，将第二条命令中的 SKILL_PATH 替换为上面输出的路径。Windows 用户可将 python3 换成 py -3。
+
+```sh
+python3 -I vmodel-skill/scripts/dashboard.py vmodel-skill/examples/locker.ko.md -o locker.html
+```
+
+```sh
+vmodel-skill dashboard "SKILL_PATH/examples/locker.ko.md" -o locker.html
+```
+
+打开 locker.html，选择 **동작 흐름 → 문 열림 확인 → 응답 유실**（操作流程 → 确认开门 → 响应丢失）。在 **검증 근거**（验证依据）中查看 V-missing 受阻的原因，打开 **오픈소스 및 글꼴 고지** 查看许可证。
 
 ## 快速开始
 
@@ -58,7 +81,7 @@
 
 **编程助手**可以在项目内安装。
 
-1. 下载并解压安装包 [vmodel-skill-v1.3.0.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.3.0/vmodel-skill-v1.3.0.zip)。如需示例和测试，请下载[此版本的源代码](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.3.0.zip)。
+1. 下载并解压安装包 [vmodel-skill-v1.4.0.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.4.0/vmodel-skill-v1.4.0.zip)。如需示例和测试，请下载[此版本的源代码](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.4.0.zip)。
 2. 将整个 `vmodel-skill/` 文件夹复制到下列一个位置。
 
 **从旧版本升级**　备份本地修改，将旧的技能文件夹或链接移出项目级和用户级技能目录。仅安装新 ZIP 中的 `vmodel-skill/`，然后开启新会话。已有的 `design.md` 可继续使用。
@@ -85,11 +108,19 @@
 
 如果 AI 无法写入文件，请让它以 Markdown 返回记录。移交给其他 AI 时，请保留未决问题、授权范围和未能执行的测试。
 
+## 项目看板
+
+打开[储物柜示例](vmodel-skill/examples/locker.ko.md)，选择 **동작 흐름**。根据功能和场景查看时序图、活动图、状态图及对应的验证项。[记录和启动文件说明](vmodel-skill/references/dashboard.md)（韩语）。
+
+```sh
+python3 -I vmodel-skill/scripts/dashboard.py vmodel-skill/examples/locker.ko.md --serve
+```
+
 ## 验证
 
 分开检查**设计是否关联了测试**以及**测试是否通过**。检查工具使用 Python 3.9 或更高版本的标准库。
 
-请在包含[咖啡店示例](examples/handover.zh-CN.md)的**仓库根目录**分别执行下列命令。技能精简包中没有示例。使用 Windows Python 启动器时，请用 `py -3` 替换 `python3`。
+请在包含[咖啡店示例](examples/handover.zh-CN.md)的**仓库根目录**分别执行下列命令。技能 ZIP 仅包含储物柜示例。使用 Windows Python 启动器时，请用 `py -3` 替换 `python3`。
 
 ```sh
 python3 vmodel-skill/scripts/check_design.py examples/handover.zh-CN.md

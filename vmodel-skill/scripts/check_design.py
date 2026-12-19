@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
 """Read one vmodel JSON fence, report trace gaps, impacts and effective verdicts."""
+
 import argparse
+from datetime import datetime, timezone
+from types import SimpleNamespace
 from collections import defaultdict, deque
 import hashlib
 import json
@@ -14,48 +17,41 @@ FENCE = re.compile(r"^```vmodel[ \t]*\r?\n(.*?)^```[ \t]*\r?$", re.M | re.S)
 ID = re.compile(r"[GRDIMHV]-[A-Za-z0-9][A-Za-z0-9_-]*")
 LEVEL = {"G": "use", "R": "system", "I": "integration", "D": "unit"}
 # References point to prerequisites, except that interfaces link both ends.
-ALLOWED = {"G": "", "R": "G", "D": "RDI", "I": "D", "M": "DIM",
-           "V": "GRDIMH", "H": "DRI"}
-EXTRA = {"D": {"component", "deep"}, "H": {"cause", "effect", "control", "residual", "open"},
-         "V": {"level", "need", "case", "target", "env", "basis"}}
+ALLOWED = {"G": "", "R": "G", "D": "RDI", "I": "D", "M": "DIM", "V": "GRDIMH", "H": "DRI"}
+EXTRA = {
+    "D": {"component", "deep"},
+    "H": {"cause", "effect", "control", "residual", "open"},
+    "V": {"level", "need", "case", "target", "env", "basis"},
+}
 STATES = {"pass", "fail", "blocked", "skipped", "pending", "stale", "conflict"}
 
 
-def require(ok, message):
-    if not ok:
-        raise ValueError(message)
+def load_module(name):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).resolve().with_name(name + ".py"))
+    module = importlib.util.module_from_spec(spec)
+    flag = sys.dont_write_bytecode
+    try:
+        sys.dont_write_bytecode = True
+        spec.loader.exec_module(module)
+    finally:
+        sys.dont_write_bytecode = flag
+    return module
 
 
-def string(value):
-    return isinstance(value, str) and bool(value.strip()) and value.strip() == value
-
-
-def known(value):
-    return string(value) and value.casefold() not in {
-        "?", "-", "—", "unknown", "tbd", "todo", "tba", "none", "null", "n/a",
-        "미정", "미확인", "미결", "미확정", "없음",
-    }
-
-
-def unique(pairs):
-    result = {}
-    for key, value in pairs:
-        require(key not in result, f"중복 키 또는 ID {key}")
-        result[key] = value
-    return result
-
-
-def fields(obj, allowed, context):
-    require(isinstance(obj, dict), f"{context} 객체 필요")
-    unknown = sorted(set(obj) - set(allowed))
-    require(not unknown, f"{context} 알 수 없는 필드 {unknown}")
+reader = load_module("records")
+require, string, known = reader.require, reader.string, reader.known
+fields, unique = reader.fields, reader.unique
 
 
 def read_record(path):
     raw = path.read_bytes().decode("utf-8-sig")
     matches = list(FENCE.finditer(raw))
-    require(len(matches) == 1 and len(re.findall(r"^```vmodel\b", raw, re.M)) == 1,
-            "vmodel 블록 1개 필요. 기존 기록은 원문과 대조해 수동 검사하거나 변환하세요.")
+    require(
+        len(matches) == 1 and len(re.findall(r"^```vmodel\b", raw, re.M)) == 1,
+        "vmodel 블록 1개 필요. 기존 기록은 원문과 대조해 수동 검사하거나 변환하세요.",
+    )
     match = matches[0]
     doc = json.loads(match[1], object_pairs_hook=unique)
     fields(doc, ("project", "rev", "target", "env", "items", "results", "retired", "history"), "기록")
@@ -64,8 +60,12 @@ def read_record(path):
     items = doc.get("items")
     require(isinstance(items, dict), "items 객체 필요")
     retired = doc.get("retired", [])
-    require(isinstance(retired, list) and all(isinstance(k, str) and ID.fullmatch(k)
-            for k in retired) and len(set(retired)) == len(retired), "retired ID 배열 오류")
+    require(
+        isinstance(retired, list)
+        and all(isinstance(k, str) and ID.fullmatch(k) for k in retired)
+        and len(set(retired)) == len(retired),
+        "retired ID 배열 오류",
+    )
     require(not set(retired).intersection(items), "철회 ID 재사용")
     require(isinstance(doc.get("history", []), list), "history 배열 필요")
     cases = set()
@@ -74,43 +74,55 @@ def read_record(path):
         kind = key[0]
         fields(item, {"text", "refs"} | EXTRA.get(kind, set()), key)
         refs = item.get("refs", [])
-        require(isinstance(refs, list) and all(isinstance(r, str) and ID.fullmatch(r)
-                for r in refs) and len(set(refs)) == len(refs), f"{key} refs ID 배열 오류")
+        require(
+            isinstance(refs, list)
+            and all(isinstance(r, str) and ID.fullmatch(r) for r in refs)
+            and len(set(refs)) == len(refs),
+            f"{key} refs ID 배열 오류",
+        )
         for field, value in item.items():
             if field in ("component", "deep", "open"):
                 require(type(value) is bool, f"{key} {field} 불리언 필요")
             elif field != "refs":
                 require(string(value), f"{key} {field} 빈 값 또는 문자열 형식 오류")
         if kind == "V":
-            require(item.get("need", "required") in ("required", "proposed", "optional"),
-                    f"{key} need 오류")
+            require(item.get("need", "required") in ("required", "proposed", "optional"), f"{key} need 오류")
             require(item.get("level") in LEVEL.values(), f"{key} level 오류")
             if "case" in item:
                 case = item["case"]
-                require(case.count("#") == 1 and all(map(string, case.split("#")))
-                        and case not in cases, f"{key} 시험 매핑 중복 또는 형식 오류")
+                require(
+                    case.count("#") == 1 and all(map(string, case.split("#"))) and case not in cases,
+                    f"{key} 시험 매핑 중복 또는 형식 오류",
+                )
                 cases.add(case)
     results = doc.get("results", {})
     require(isinstance(results, dict), "results 객체 필요")
     for key, evidence in results.items():
         require(key in items and key.startswith("V-"), f"대상 없는 현행 판정 {key}")
         fields(evidence, ("status", "source", "target", "env", "basis"), key)
-        require(all(map(string, evidence.values())) and evidence.get("status") in STATES,
-                f"{key} 판정 형식 오류")
+        require(
+            all(map(string, evidence.values())) and evidence.get("status") in STATES, f"{key} 판정 형식 오류"
+        )
     return doc, raw, match.span(1)
 
 
 def expectation(doc, item):
-    return {"target": item.get("target", doc["target"]), "env": item.get("env", doc["env"]),
-            "basis": item.get("basis", doc["rev"])}
+    return {
+        "target": item.get("target", doc["target"]),
+        "env": item.get("env", doc["env"]),
+        "basis": item.get("basis", doc["rev"]),
+    }
 
 
 def status(doc, key, evidence):
     state = evidence.get("status", "pending")
     if state in ("pass", "fail"):
         expected = expectation(doc, doc["items"][key])
-        if (not known(evidence.get("source")) or not known(doc["project"])
-                or any(not known(v) or evidence.get(k) != v for k, v in expected.items())):
+        if (
+            not known(evidence.get("source"))
+            or not known(doc["project"])
+            or any(not known(v) or evidence.get(k) != v for k, v in expected.items())
+        ):
             return "stale"
     return state
 
@@ -160,15 +172,23 @@ def inspect(doc):
         tests = [c for c in linked if c[0] == "V"]
         if item.get("deep") and not any(c[0] == "H" for c in linked):
             errors.append(f"{key} 심층 고장 분석 H 누락")
-        required = [v for v in tests if items[v].get("need") != "optional"
-                    and (kind not in LEVEL or items[v]["level"] == LEVEL[kind])]
+        required = [
+            v
+            for v in tests
+            if items[v].get("need") != "optional" and (kind not in LEVEL or items[v]["level"] == LEVEL[kind])
+        ]
         if (kind in "GRIMH" or item.get("component")) and not required:
             errors.append(f"{key} 필수 검증 누락")
-        matrix.append({"id": key, "refs": sorted(item.get("refs", [])),
-                       "dependents": [k for k in linked if k[0] != "V"], "tests": tests})
+        matrix.append(
+            {
+                "id": key,
+                "refs": sorted(item.get("refs", [])),
+                "dependents": [k for k in linked if k[0] != "V"],
+                "tests": tests,
+            }
+        )
     # Only M prerequisites impose execution order. Design feedback may be cyclic.
-    indegree = {key: sum(r in by_type["M"] for r in items[key].get("refs", []))
-                for key in by_type["M"]}
+    indegree = {key: sum(r in by_type["M"] for r in items[key].get("refs", [])) for key in by_type["M"]}
     ready = deque(key for key, n in indegree.items() if not n)
     while ready:
         for key in children[ready.popleft()] & by_type["M"]:
@@ -185,8 +205,7 @@ def definition(item):
     if item is None:
         return None
     # Reference order and closing a residual-risk review don't change the design.
-    return ({k: v for k, v in item.items() if k not in ("refs", "open")},
-            set(item.get("refs", [])))
+    return ({k: v for k, v in item.items() if k not in ("refs", "open")}, set(item.get("refs", [])))
 
 
 def impact(doc, old, changed):
@@ -214,6 +233,7 @@ def impact(doc, old, changed):
                 parents[key].add(ref)
                 if key[0] == "I":
                     edges[key].add(ref)
+
     def walk(graph, start):
         seen, queue = set(start), deque(sorted(start))
         while queue:
@@ -221,14 +241,19 @@ def impact(doc, old, changed):
                 seen.add(nxt)
                 queue.append(nxt)
         return seen
+
     affected = walk(edges, seeds)
     context = walk(parents, affected) - affected
     # A changed component can invalidate the system and use checks above it.
     for key in walk(parents, {k for k in affected if k[0] not in "VH"}) - affected:
         if key[0] in "RG":
             affected.update(c for c in edges[key] if c[0] == "V")
-    return {"changed": sorted(seeds), "affected": sorted(affected),
-            "context": sorted(context - affected), "removed": sorted(before.keys() - items.keys())}
+    return {
+        "changed": sorted(seeds),
+        "affected": sorted(affected),
+        "context": sorted(context - affected),
+        "removed": sorted(before.keys() - items.keys()),
+    }
 
 
 def read_junit(path):
@@ -237,20 +262,27 @@ def read_junit(path):
         data = stream.read(8 * 1024 * 1024 + 1)
     require(len(data) <= 8 * 1024 * 1024, "JUnit 파일당 8 MiB 초과")
     xml = data.decode("utf-8-sig")
-    require("\0" not in xml and "<!DOCTYPE" not in xml and "<!ENTITY" not in xml,
-            "JUnit UTF-8 일반 XML만 허용")
+    require(
+        "\0" not in xml and "<!DOCTYPE" not in xml and "<!ENTITY" not in xml, "JUnit UTF-8 일반 XML만 허용"
+    )
     root = ET.fromstring(xml)
     require(root.tag in ("testsuites", "testsuite"), "JUnit testsuite 형식 필요")
     file_id = hashlib.sha256(data).hexdigest()
     for suite in root.iter("testsuite"):
-        props = unique((p.get("name"), p.get("value"))
-                       for p in suite.findall("./properties/property")
-                       if p.get("name") in ("project", "basis", "env", "target"))
+        props = unique(
+            (p.get("name"), p.get("value"))
+            for p in suite.findall("./properties/property")
+            if p.get("name") in ("project", "basis", "env", "target", "run", "method")
+        )
         cases = suite.findall("testcase")
         if cases and not suite.findall("testsuite"):
             # Avoid turning truncated reports into all-green evidence.
-            for attr, tag in (("tests", None), ("errors", "error"), ("failures", "failure"),
-                              ("skipped", "skipped")):
+            for attr, tag in (
+                ("tests", None),
+                ("errors", "error"),
+                ("failures", "failure"),
+                ("skipped", "skipped"),
+            ):
                 if attr in suite.attrib:
                     count = sum(tag is None or case.find(tag) is not None for case in cases)
                     require(suite.get(attr) == str(count), f"JUnit {attr} 집계와 사례 불일치")
@@ -259,16 +291,19 @@ def read_junit(path):
             flags = {child.tag for child in case}
             if flags.intersection(("failure", "error")) or case.get("status") in ("failed", "error"):
                 verdict = "fail"
-            elif ("skipped" in flags or case.get("status", "run") not in ("run", "passed")
-                  or case.get("result", "completed") not in ("completed", "passed")
-                  or flags - {"system-out", "system-err", "properties"}):
+            elif (
+                "skipped" in flags
+                or case.get("status", "run") not in ("run", "passed")
+                or case.get("result", "completed") not in ("completed", "passed")
+                or flags - {"system-out", "system-err", "properties"}
+            ):
                 verdict = "skipped"
             else:
                 verdict = "pass"
             yield name, dict(props, status=verdict, source=f"sha256:{file_id} {name}")
 
 
-def import_results(doc, paths):
+def import_results(doc, paths, active=None):
     mapping = {item["case"]: key for key, item in doc["items"].items() if "case" in item}
     applied, ignored, failures = {}, set(), set()
     for path in paths:
@@ -280,9 +315,27 @@ def import_results(doc, paths):
                     failures.add(name)
                 continue
             require(key not in applied, f"{key} JUnit 중복 사례 {name}")
-            require(observation.pop("project", None) == doc["project"] and
-                    status(doc, key, dict(observation, status="pass")) == "pass",
-                    f"{key} JUnit project/target/env/basis 누락 또는 불일치")
+            require(
+                observation.pop("project", None) == doc["project"]
+                and status(doc, key, dict(observation, status="pass")) == "pass",
+                f"{key} JUnit project/target/env/basis 누락 또는 불일치",
+            )
+            run, method = observation.pop("run", None), observation.pop("method", None)
+            if active is not None:
+                receipts = [
+                    k
+                    for k, row in active.items()
+                    if row["entry"]["kind"] == "observation"
+                    and row["entry"].get("case") == name
+                    and run
+                    and row["entry"].get("run") == run
+                    and row["entry"]["method"] == method
+                    and key in row["entry"]["refs"]
+                    and row.get("report") == observation["source"].split()[0]
+                ]
+                require(len(receipts) <= 1, f"{key} 중복 실행 근거")
+                if receipts:
+                    observation["source"] = receipts[0]
             applied[key] = observation
     if paths:
         require(applied, "JUnit과 일치하는 명시적 case 없음")
@@ -309,60 +362,148 @@ def import_results(doc, paths):
     return sorted(applied), sorted(ignored), sorted(failures)
 
 
-def evaluate(doc, old=None, changed=(), junit=(), final=False):
-    errors, matrix = inspect(doc)
-    changes = impact(doc, old, changed)
-    if old:
-        for key in (set(old.get("retired", [])) | set(changes["removed"])) - set(doc.get("retired", [])):
-            errors.append(f"{key} 철회 이력 누락")
-    prior = (old or doc).get("results", {}).copy()
-    imported, ignored, failures = import_results(doc, junit)
-    if failures:
-        errors.append(f"매핑 밖 실패 {len(failures)}건의 필수 요구 위반 여부 확인 필요")
-    verdicts = {}
-    for key, item in sorted(doc["items"].items()):
-        if final and key.startswith("H-") and item.get("open", True):
-            errors.append(f"{key} 잔여 위험 검토 미결")
-        if not key.startswith("V-"):
-            continue
-        evidence = doc.get("results", {}).get(key, {})
-        state = status(doc, key, evidence)
-        if key in changes["affected"] and state == "pass":
-            # Replaying an old green result on an affected branch requires fresh review.
-            if prior.get(key, {}).get("source") == evidence["source"]:
-                state = "stale"
-        need = item.get("need", "required")
-        verdicts[key] = {"status": state, "need": need}
-        if state == "conflict":
-            errors.append(f"{key} 상충 근거 검토 필요")
-        if final and need != "optional" and state != "pass":
-            errors.append(f"{key} 필수 검증 {state}")
-    return {"project": doc["project"], "rev": doc["rev"], "mode": "final" if final else "plan",
-            "errors": sorted(set(errors)), "matrix": matrix, "impact": changes, "verdicts": verdicts,
-            "imported": imported, "unmapped": ignored, "unmapped_failures": failures}
+engine = load_module("evaluation")
+
+
+def evaluate(
+    doc,
+    old=None,
+    changed=(),
+    junit=(),
+    final=False,
+    *,
+    raw="",
+    completion=False,
+    facts=None,
+    now=None,
+    live=None,
+    strict=False,
+):
+    api = SimpleNamespace(
+        reader=reader,
+        inspect=inspect,
+        require=require,
+        impact=impact,
+        expectation=expectation,
+        status=status,
+        import_results=import_results,
+    )
+    return engine.evaluate(
+        api,
+        doc,
+        raw,
+        old,
+        changed,
+        junit,
+        final,
+        completion,
+        facts,
+        now or datetime.now(timezone.utc),
+        live,
+        strict,
+    )
+
+
+def load_facts(path):
+    if not path:
+        return {}
+    data = json.loads(Path(path).read_text(encoding="utf-8-sig"), object_pairs_hook=unique)
+    fields(
+        data,
+        "project target rules records outputs priority components reviewed busy example".split(),
+        "대조 자료",
+    )
+    for k in ("rules", "records", "outputs"):
+        require(isinstance(data.get(k, {}), dict), f"{k} 객체 필요")
+    for k in ("priority", "components", "busy"):
+        value = data.get(k, [])
+        require(
+            isinstance(value, list) and all(known(x) for x in value) and len(value) == len(set(value)),
+            f"{k} 목록 오류",
+        )
+    for k in ("rules", "records"):
+        require(all(isinstance(v, dict) for v in data.get(k, {}).values()), k + " 항목 오류")
+    require(all(known(v) for v in data.get("outputs", {}).values()), "산출물 식별값 오류")
+    json.dumps(data, allow_nan=False)
+    require(known(data.get("project")) and known(data.get("target")), "실제 프로젝트·대상 필요")
+    return data
+
+
+def compare(
+    record,
+    doc,
+    raw,
+    *,
+    facts_path=None,
+    old=None,
+    changed=(),
+    junit=(),
+    final=False,
+    completion=False,
+    strict=False,
+):
+    live = {}
+    local = Path(__file__).with_name("progress.py")
+    if local.is_file():
+        live, linked = load_module("progress").compare(record, doc, raw, reader)
+        facts_path = facts_path or linked
+    result = evaluate(
+        doc,
+        old,
+        changed,
+        junit,
+        final,
+        raw=raw,
+        completion=completion,
+        facts=load_facts(facts_path),
+        live=live,
+        strict=strict,
+    )
+    result["context"]["digest"] = hashlib.sha256(raw.encode()).hexdigest()
+    return result
 
 
 def markdown(report):
     def names(values):
         return ", ".join(values) or "—"
+
     yield "## " + ("보완 필요" if report["errors"] else "기록 검사 통과")
-    yield f'검사 범위 {report["mode"]} · 제품 완료와 실제 시험 적합성은 별도 확인'
+    yield f"검사 범위 {report['mode']} · 제품 완료와 실제 시험 적합성은 별도 확인"
+    for message in report["diagnostics"]:
+        yield "- " + message
+    yield (
+        "인수 · "
+        + report["acceptance"]
+        + " / 전체 · "
+        + ("충족" if report["completion"]["complete"] else "보류")
+    )
+    for k, w in report["work"].items():
+        yield f"- {k} {w['status']} · {names(w['reasons'])}"
     for issue in report["errors"]:
         yield "- " + issue
-    for key, label in (("changed", "변경"), ("affected", "재검토 후보"),
-                       ("context", "상위 맥락"), ("removed", "철회 후보")):
+    for key, label in (
+        ("changed", "변경"),
+        ("affected", "재검토 후보"),
+        ("context", "상위 맥락"),
+        ("removed", "철회 후보"),
+    ):
         if report["impact"][key]:
-            yield f'- {label} {names(report["impact"][key])}'
+            yield f"- {label} {names(report['impact'][key])}"
     if report["imported"]:
         yield "- JUnit 반영 " + names(report["imported"])
-        yield f'- 매핑 밖 사례 {len(report["unmapped"])}개'
+        yield f"- 매핑 밖 사례 {len(report['unmapped'])}개"
     yield "\n| ID | 참조 | 종속 | 검증 | 구분 · 현행 판정 |"
     yield "|---|---|---|---|---|"
     for row in report["matrix"]:
         v = report["verdicts"].get(row["id"])
-        verdict = v["need"] + " · " + v["status"] if v else "—"
-        yield "| " + " | ".join([row["id"], names(row["refs"]), names(row["dependents"]),
-                                  names(row["tests"]), verdict]) + " |"
+        verdict = v["need"] + " · " + v["display"] if v else "—"
+        yield (
+            "| "
+            + " | ".join(
+                [row["id"], names(row["refs"]), names(row["dependents"]), names(row["tests"]), verdict]
+            )
+            + " |"
+        )
 
 
 def main():
@@ -374,12 +515,30 @@ def main():
     parser.add_argument("--save-as", type=Path, help="new Markdown file for reviewed import, never overwrite")
     parser.add_argument("--final", action="store_true", help="also check required verdicts")
     parser.add_argument("--json", action="store_true", help="machine-readable report")
+    parser.add_argument(
+        "--completion", action="store_true", help="also check outputs, scope, unresolved work and acceptance"
+    )
+    parser.add_argument("--facts", type=Path, help="trusted source and current configuration export")
     args = parser.parse_args()
     try:
         doc, raw, (start, end) = read_record(args.record)
         old = read_record(args.previous)[0] if args.previous else None
-        report = evaluate(doc, old, args.changed, args.junit, args.final)
+        report = compare(
+            args.record,
+            doc,
+            raw,
+            facts_path=args.facts,
+            old=old,
+            changed=args.changed,
+            junit=args.junit,
+            final=args.final,
+            completion=args.completion,
+        )
         if args.save_as:
+            require(
+                not any(s.startswith(("불완전", "형식 ")) for s in report["diagnostics"]),
+                "불완전한 입력은 저장할 수 없음",
+            )
             require(args.junit, "--save-as는 JUnit 반영 시에만 사용")
             require(not report["unmapped_failures"], "매핑 밖 실패를 먼저 검토한 뒤 반영하세요")
             # Persist invalidations too, so reopening the draft cannot resurrect an old pass.
@@ -401,7 +560,7 @@ def main():
             if args.save_as:
                 print("\n새 반영본 생성 · 원문과 대조 후 채택 필요")
         return int(bool(report["errors"]))
-    except (OSError, ValueError, RecursionError, ET.ParseError) as exc:
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, RecursionError, ET.ParseError) as exc:
         if args.json:
             print(json.dumps({"input_error": str(exc)}, ensure_ascii=False))
         else:

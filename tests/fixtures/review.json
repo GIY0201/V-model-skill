@@ -1,0 +1,19 @@
+{
+ "01":["cafe","E-404",0],
+ "02":["pot","simulation/physical",0],
+ "03":["threshold","105 <= 120 then <= 90","fail"],
+ "04":["cafe","D-01",["V-01","V-02","V-03","V-04","V-05"]],
+ "05":["offline","notices",["Astryx","Figtree","StyleX"]],
+ "06":["locker","전이 -> 상태","diagnostic"],
+ "07":["archive","old tag or different bytes","hold"],
+ "08":["locker","Q-time",[5,6]],
+ "09":["cafe","withdraw decision","reopen"],
+ "10":["cafe","missing output","hold"],
+ "11":["workspace","file edited","changed"],
+ "12":["single","one transition",3],
+ "13":["locker","success",["V-auth","V-door"]],
+ "14":["pot","N-01",["D-01","D-02","D-04"]],
+ "15":["legacy","no migration","unknown"],
+ "16":["install","sample","examples/locker.ko.md"],
+ "17":["narrow","min text and touch",[14,44]]
+}

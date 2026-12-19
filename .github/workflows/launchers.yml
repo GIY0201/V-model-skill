@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: MPL-2.0
+name: Check release launchers
+on:
+  push:
+    branches: [release/v1.4.0]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  launcher:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14'
+      - name: Verify canonical ZIP bytes and run relocated launcher twice
+        shell: python
+        run: |
+          import sys, subprocess
+          from pathlib import Path
+          sys.path.insert(0, "validation/v1.4.0")
+          import verify
+          tree = {name: subprocess.check_output(["git", "show", "HEAD:" + name]) for name in verify.SKILL_FILES}
+          verify.inspect(tree)
+          archive = Path(verify.ZIP)
+          verify.pack(archive, tree)
+          subprocess.run([sys.executable, "-B", "validation/v1.4.0/launcher_probe.py", str(archive)], check=True)
+

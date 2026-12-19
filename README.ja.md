@@ -6,11 +6,34 @@
 
 **実現したいことを伝えると、AI が重要な判断を一緒に整理し、実装の順序と各段階の確かめ方を 1 つの `design.md` にまとめます。**
 
-[使い始める](#使い始める) · [インストール](#インストール) · [設計例](examples/handover.ja.md) · [チェックツール](#検証)　|　[v1.3.0](https://github.com/GIY0201/V-model-skill/releases/tag/v1.3.0) · [MPL-2.0](LICENSE)
+[使い始める](#使い始める) · [インストール](#インストール) · [設計例](examples/handover.ja.md) · [チェックツール](#検証)　|　[v1.4.0](https://github.com/GIY0201/V-model-skill/releases/tag/v1.4.0) · [MPL-2.0](LICENSE)
 
 アプリ単体でも、センサー・ファームウェア・ソフトウェアを組み合わせたシステムでも、同じスキルを使えます。GitHub Spec Kit をインストールせずに、普段のチャットで始められます。
 
 **インストール後の呼び出し方**　Codex では `$vmodel-skill`、Claude Code では `/vmodel-skill` に続けて目標を入力します。
+
+**v1.4.0**　韓国語のダッシュボードで構成図、動作の流れ、検証の根拠を確認できます。プロジェクトごとに[自動記録を設定](vmodel-skill/references/progress.md)すると、別の AI に作業を引き継げます。
+
+[スキル ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.4.0/vmodel-skill-v1.4.0.zip) · [Python wheel](https://github.com/GIY0201/V-model-skill/releases/download/v1.4.0/vmodel_skill-1.4.0-py3-none-any.whl)
+
+Python パッケージは任意です。新しい仮想環境でローカルの wheel をインストールし、`vmodel-skill path` で場所を確認します。AI ツールの登録とプロジェクトの接続は別に行います。
+
+```sh
+python -m pip install --no-index ./vmodel_skill-1.4.0-py3-none-any.whl
+vmodel-skill path
+```
+
+**オフラインで例を確認する**　ソースまたはインストール用 ZIP を展開し、親フォルダーで最初のコマンドを実行します。wheel の場合は、2 番目のコマンドの SKILL_PATH を上の出力に置き換えます。Windows では python3 の代わりに py -3 を使います。
+
+```sh
+python3 -I vmodel-skill/scripts/dashboard.py vmodel-skill/examples/locker.ko.md -o locker.html
+```
+
+```sh
+vmodel-skill dashboard "SKILL_PATH/examples/locker.ko.md" -o locker.html
+```
+
+locker.html で **동작 흐름 → 문 열림 확인 → 응답 유실**（動作の流れ → 扉の開放確認 → 応答の消失）を選びます。**검증 근거**（検証の根拠）で V-missing が保留された理由を、**오픈소스 및 글꼴 고지** でライセンスを確認します。
 
 ## 使い始める
 
@@ -60,7 +83,7 @@
 
 **コーディングエージェント**ではプロジェクト内に配置します。
 
-1. インストール用の [vmodel-skill-v1.3.0.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.3.0/vmodel-skill-v1.3.0.zip) をダウンロードして展開します。サンプルとテストも必要な場合は、[このバージョンのソースコード](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.3.0.zip)を入手してください。
+1. インストール用の [vmodel-skill-v1.4.0.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.4.0/vmodel-skill-v1.4.0.zip) をダウンロードして展開します。サンプルとテストも必要な場合は、[このバージョンのソースコード](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.4.0.zip)を入手してください。
 2. `vmodel-skill/` フォルダー全体を次のいずれかの場所にコピーします。
 
 **旧バージョンからの更新**　ローカルの変更をバックアップし、プロジェクトとユーザーのスキル検索先から旧フォルダーまたはリンクを移動してください。新しい ZIP の `vmodel-skill/` だけをインストールし、新しいセッションを開きます。既存の `design.md` は引き続き使えます。
@@ -87,11 +110,19 @@
 
 ファイルに書き込めない場合は Markdown で記録を受け取ります。別の AI に引き継ぐときは、未解決の質問、承認された作業範囲、実行できなかったテストも残します。
 
+## プロジェクトダッシュボード
+
+[ロッカーの例](vmodel-skill/examples/locker.ko.md)を開き、**동작 흐름** を選びます。機能とシナリオに応じてシーケンス図、アクティビティ図、状態図と関連する検証を表示します。[記録と起動ファイルの作成方法](vmodel-skill/references/dashboard.md)（韓国語）。
+
+```sh
+python3 -I vmodel-skill/scripts/dashboard.py vmodel-skill/examples/locker.ko.md --serve
+```
+
 ## 検証
 
 **設計にテストが対応しているか**と、**そのテストに合格したか**を分けて確認します。Python 3.9 以上の標準ライブラリだけで実行できます。
 
-[カフェの例](examples/handover.ja.md)が入った**リポジトリのルート**で次のコマンドを 1 つずつ実行します。スキル単体の ZIP にサンプルは含まれません。Windows の Python ランチャーを使う場合は `python3` を `py -3` に置き換えてください。
+[カフェの例](examples/handover.ja.md)が入った**リポジトリのルート**で次のコマンドを 1 つずつ実行します。スキル ZIP にはロッカーの例のみが含まれます。Windows の Python ランチャーを使う場合は `python3` を `py -3` に置き換えてください。
 
 ```sh
 python3 vmodel-skill/scripts/check_design.py examples/handover.ja.md
