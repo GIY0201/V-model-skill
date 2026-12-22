@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "vmodel-skill"
-version = "1.4.0"
+version = "1.5.1"
 description = "V-model system design, evidence checks and an offline project dashboard"
 requires-python = ">=3.9"
 license = "MPL-2.0"
@@ -14,7 +14,7 @@ dependencies = []
 
 [project.urls]
 Homepage = "https://github.com/GIY0201/V-model-skill"
-Documentation = "https://github.com/GIY0201/V-model-skill/blob/v1.4.0/README.md"
+Documentation = "https://github.com/GIY0201/V-model-skill/blob/v1.5.1/README.md"
 Releases = "https://github.com/GIY0201/V-model-skill/releases"
 Issues = "https://github.com/GIY0201/V-model-skill/issues"
 

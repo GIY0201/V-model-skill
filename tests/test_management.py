@@ -81,6 +81,16 @@ class Example:
         self.add("E-scope", "scope", rev="r1", acceptance="required", acceptor="owner")
         self.add("E-sign", "acceptance", target="L-41", scope="E-scope", outcome="accepted")
 
+    def as_real(self):
+        """A control group that is not marked as fabricated, so a permit may be issued here.
+
+        Example data never grants a real start, so the execution tests have to drop both the
+        document marker and the facts flag to exercise the permitted path at all.
+        """
+        self.body = self.body.replace("<!-- vmodel:example -->\n", "")
+        self.facts["example"] = False
+        return self
+
     def capture_bindings(self, prefix="E-"):
         for k, binding in engine.bindings(self.doc, self.state, self.facts, core.impact).items():
             self.facts["records"][prefix + k]["bindings"] = {k: binding}

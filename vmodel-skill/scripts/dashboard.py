@@ -8,6 +8,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import shlex
 from socketserver import TCPServer
@@ -28,6 +29,37 @@ TEMPLATE = HERE.parents[1] / "assets" / "dashboard.html"
 records = core.reader.records
 structure = core.reader.structure
 scenarios = core.reader.scenarios
+
+
+def diagram_text(raw):
+    """Read optional display copy without changing the design or its evidence."""
+    headers = {
+        ("구성도 대상", "쉬운 이름", "하는 일"): "nodes",
+        ("연결 원문", "쉬운 표현"): "links",
+        ("구성도 용어", "뜻"): "terms",
+    }
+    copy = dict(nodes={}, links={}, terms={})
+    table = None
+    for n, line in core.reader.prose(raw):
+        if not line.startswith("|"):
+            table = None
+            continue
+        cells = core.reader.cell_list(line)
+        if tuple(cells) in headers:
+            table = headers[tuple(cells)]
+            width = len(cells)
+            continue
+        if not table or all(re.fullmatch(r":?-+:?", c) for c in cells):
+            continue
+        require(len(cells) == width and all(map(core.known, cells)), f"{n}행 구성도 설명 확인")
+        key, value = cells[:2]
+        if table == "nodes":
+            key = "root" if key == "전체" else key
+            require(key == "root" or key.startswith(("N-", "D-", "@")), f"{n}행 구성도 대상 확인")
+            value = dict(name=value, purpose=cells[2])
+        require(key not in copy[table], f"{n}행 구성도 설명 중복")
+        copy[table][key] = value
+    return copy
 
 
 def snapshot(path, facts=None, *, partial=False):
@@ -74,10 +106,20 @@ def snapshot(path, facts=None, *, partial=False):
             "errors",
             "diagnostics",
             "conditions",
+            "unreviewedClosures",
+            "reviewCandidates",
+            "drift",
+            "forecast",
         )
     }
+    try:
+        diagram = diagram_text(raw)
+    except ValueError as error:
+        # Invalid captions must never affect the checker or hide the project.
+        diagram = dict(nodes={}, links={}, terms={}, warning=str(error))
     return dict(
         data,
+        diagram=diagram,
         project=doc["project"],
         rev=doc["rev"],
         target=doc["target"],
@@ -131,10 +173,10 @@ def server(record, facts=None):
                 ).encode()
                 code, mime = 422, "text/plain"
             else:
-                code, mime = (
-                    (422 if any(s.startswith("불완전") for s in data["diagnostics"]) else 200),
-                    "text/html",
+                degraded = data["context"].get("degraded") or any(
+                    s.startswith(("불완전", "읽기 제한")) for s in data["diagnostics"]
                 )
+                code, mime = (422 if degraded else 200), "text/html"
             self.send_response(code)
             self.send_header("Content-Type", mime + "; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))

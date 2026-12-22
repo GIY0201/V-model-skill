@@ -70,9 +70,14 @@ class Candidate(unittest.TestCase):
         extra(self.a, "local")
         extra(self.a, "queue")
         self.a.doc["results"] = {}
+        self.a.as_real()
+        self.a.facts.update(outputs={}, reviewed=True, example=False)
+        self.a.state["schema"] = 4
+        self.a.state["revision"] = dict(parentRev="r0", by="owner", at="2025-01-01T00:00:00+09:00", openChanges=[])
         self.a.write(self.root)
+        (self.root / "facts.json").write_text(json.dumps(self.a.facts), encoding="utf-8")
         self.store.write_text("{}")
-        self.call("connect", "--control", "proof.json", "--exclusive")
+        self.call("connect", "--facts", "facts.json", "--control", "proof.json", "--exclusive")
         self.pause_id = None
 
     def step(self, event, task, phase, ok=True, **extra_fields):
@@ -86,7 +91,7 @@ class Candidate(unittest.TestCase):
             documentHash=hashlib.sha256(self.record.read_bytes()).hexdigest(),
             pauseId=self.pause_id,
             action="구현",
-            effects="temporary file",
+            effects="effect-" + task,
             environment="sandbox",
             exclusive=True,
             runner="fixture",

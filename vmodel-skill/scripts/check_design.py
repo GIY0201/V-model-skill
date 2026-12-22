@@ -106,18 +106,26 @@ def read_record(path):
     return doc, raw, match.span(1)
 
 
-def expectation(doc, item):
+def expectation(doc, item, criterion=None):
+    """The basis is pinned per verification. A record revision alone never redefines it.
+
+    Precedence: the schema 4 `criteria` entry, then the item's own `basis`, then the record
+    revision as the schema 3 fallback. The pin states which criteria version a result was
+    judged against; whether that criteria version still describes today's contracts is a
+    separate question answered by `drifted` below.
+    """
+    basis = (criterion or {}).get("basis") or item.get("basis", doc["rev"])
     return {
         "target": item.get("target", doc["target"]),
         "env": item.get("env", doc["env"]),
-        "basis": item.get("basis", doc["rev"]),
+        "basis": basis,
     }
 
 
-def status(doc, key, evidence):
+def status(doc, key, evidence, criterion=None):
     state = evidence.get("status", "pending")
     if state in ("pass", "fail"):
-        expected = expectation(doc, doc["items"][key])
+        expected = expectation(doc, doc["items"][key], criterion)
         if (
             not known(evidence.get("source"))
             or not known(doc["project"])
@@ -198,19 +206,33 @@ def inspect(doc):
     blocked = sorted(key for key, n in indegree.items() if n)
     if blocked:
         errors.append("작업 순환 또는 그 종속 " + ", ".join(blocked))
-    return errors, matrix
+    # An unclassified decision sitting on a declared boundary is a review candidate, not a
+    # finding: depth follows scale, complexity, risk and uncertainty, and a small project
+    # should not be forced into a failure analysis for every decision it writes down.
+    boundary = {r for key, item in items.items() if key[0] in "IH" for r in item.get("refs", [])}
+    candidates = sorted(
+        key
+        for key in by_type["D"]
+        if key in boundary and not items[key].get("component") and not items[key].get("deep")
+    )
+    return errors, matrix, candidates
 
 
-def definition(item):
+def contracts(state):
+    return engine.contracts(state)
+
+
+def definition(item, extra=None):
     if item is None:
         return None
     # Reference order and closing a residual-risk review don't change the design.
-    return ({k: v for k, v in item.items() if k not in ("refs", "open")}, set(item.get("refs", [])))
+    return ({k: v for k, v in item.items() if k not in ("refs", "open", "need")}, set(item.get("refs", [])), extra)
 
 
-def impact(doc, old, changed):
+def impact(doc, old, changed, contract=None, previous=None):
     """Union both graphs. Upstream context is reported without flooding sibling branches."""
     items, before = doc["items"], old["items"] if old else {}
+    contract, previous = contract or {}, previous or {}
     seeds = set(changed)
     edges, parents = defaultdict(set), defaultdict(set)
     if old:
@@ -218,7 +240,7 @@ def impact(doc, old, changed):
         require(not set(old.get("retired", [])) & items.keys(), "이전 철회 ID 재사용")
         for key in set(items) | set(before):
             new, prev = items.get(key), before.get(key)
-            if definition(new) != definition(prev):
+            if definition(new, contract.get(key)) != definition(prev, previous.get(key)):
                 seeds.add(key)
             elif key.startswith("V-"):
                 # A global revision increment alone is not a design change.
@@ -303,9 +325,11 @@ def read_junit(path):
             yield name, dict(props, status=verdict, source=f"sha256:{file_id} {name}")
 
 
-def import_results(doc, paths, active=None):
+def import_results(doc, paths, active=None, criteria=None, *, superseded=None, replayed=None):
     mapping = {item["case"]: key for key, item in doc["items"].items() if "case" in item}
+    criteria = criteria or {}
     applied, ignored, failures = {}, set(), set()
+    replayed = replayed if replayed is not None else set()
     for path in paths:
         for name, observation in read_junit(path):
             key = mapping.get(name)
@@ -314,52 +338,80 @@ def import_results(doc, paths, active=None):
                 if observation["status"] == "fail":
                     failures.add(name)
                 continue
-            require(key not in applied, f"{key} JUnit 중복 사례 {name}")
             require(
                 observation.pop("project", None) == doc["project"]
-                and status(doc, key, dict(observation, status="pass")) == "pass",
+                and status(doc, key, dict(observation, status="pass"), criteria.get(key)) == "pass",
                 f"{key} JUnit project/target/env/basis 누락 또는 불일치",
             )
             run, method = observation.pop("run", None), observation.pop("method", None)
             if active is not None:
-                receipts = [
-                    k
-                    for k, row in active.items()
-                    if row["entry"]["kind"] == "observation"
-                    and row["entry"].get("case") == name
-                    and run
-                    and row["entry"].get("run") == run
-                    and row["entry"]["method"] == method
-                    and key in row["entry"]["refs"]
-                    and row.get("report") == observation["source"].split()[0]
-                ]
+                def matches(row):
+                    entry = row["entry"]
+                    return (
+                        entry["kind"] == "observation"
+                        and entry.get("case") == name
+                        and run
+                        and entry.get("run") == run
+                        and entry["method"] == method
+                        and key in entry["refs"]
+                        and row.get("report") == observation["source"].split()[0]
+                    )
+
+                receipts = [k for k, row in active.items() if matches(row)]
+                # A trusted correction can arrive before the report it supersedes.
+                # Ignore only an exact, verified copy, never a new failure on the same case.
+                if not receipts and any(
+                    matches(row)
+                    and row.get("samples", {}).get(key, {}).get("status") == observation["status"]
+                    and all(row["entry"].get(f) == observation.get(f) for f in ("target", "basis", "env"))
+                    for row in (superseded or {}).values()
+                ):
+                    replayed.add(key)
+                    continue
                 require(len(receipts) <= 1, f"{key} 중복 실행 근거")
                 if receipts:
                     observation["source"] = receipts[0]
+            require(key not in applied, f"{key} JUnit 중복 사례 {name}")
             applied[key] = observation
     if paths:
-        require(applied, "JUnit과 일치하는 명시적 case 없음")
+        require(applied or replayed, "JUnit과 일치하는 명시적 case 없음")
     for key, evidence in applied.items():
-        results = doc.setdefault("results", {})
-        prior = results.get(key)
-        if prior == evidence:
-            continue
-        if prior:
-            prior_state = status(doc, key, prior)
-            if prior_state == "stale" and prior.get("source") == evidence["source"]:
-                continue
-            if prior_state == "fail" and evidence["status"] == "skipped":
-                # Skipping a rerun cannot clear the preceding failure.
-                if not any(row == {"id": key, "result": evidence} for row in doc.get("history", [])):
-                    doc.setdefault("history", []).append({"id": key, "result": evidence})
-                continue
-            if prior_state == "conflict" or {prior_state, evidence["status"]} == {"pass", "fail"}:
-                evidence = dict(evidence, status="conflict")
-            if prior == evidence:
-                continue
-            doc.setdefault("history", []).append({"id": key, "result": prior})
-        results[key] = evidence
+        receipt = (active or {}).get(evidence["source"], {})
+        adopt(doc, key, evidence, criteria, receipt.get("entry", {}).get("supersedes", ()))
     return sorted(applied), sorted(ignored), sorted(failures)
+
+
+def adopt(doc, key, result, criteria=None, supersedes=()):
+    """The single place that decides how an incoming result meets a stored one.
+
+    A JUnit report, an automatic collection and a manual handover all pass through here, so
+    the order of arrival cannot change the outcome. An omission or a pass obtained in another
+    configuration never closes a failure; a correction that names the result it replaces does.
+    """
+    results = doc.setdefault("results", {})
+    prior = results.get(key)
+    if prior == result:
+        return "unchanged"
+    if not prior:
+        results[key] = result
+        return "applied"
+    prior_state = status(doc, key, prior, (criteria or {}).get(key))
+    if prior_state == "stale" and prior.get("source") == result.get("source"):
+        return "unchanged"
+    if prior_state == "fail" and result["status"] == "skipped":
+        # Skipping a rerun cannot clear the preceding failure.
+        row = {"id": key, "result": result}
+        if not any(entry == row for entry in doc.get("history", [])):
+            doc.setdefault("history", []).append(row)
+        return "history"
+    corrected = prior.get("source") and prior["source"] in tuple(supersedes)
+    if (prior_state == "conflict" and not corrected) or ({prior_state, result["status"]} == {"pass", "fail"} and not corrected):
+        result = dict(result, status="conflict")
+    if prior == result:
+        return "unchanged"
+    doc.setdefault("history", []).append({"id": key, "result": prior})
+    results[key] = result
+    return "conflict" if result["status"] == "conflict" else "applied"
 
 
 engine = load_module("evaluation")
@@ -373,6 +425,7 @@ def evaluate(
     final=False,
     *,
     raw="",
+    old_raw=None,
     completion=False,
     facts=None,
     now=None,
@@ -384,6 +437,7 @@ def evaluate(
         inspect=inspect,
         require=require,
         impact=impact,
+        contracts=contracts,
         expectation=expectation,
         status=status,
         import_results=import_results,
@@ -401,6 +455,7 @@ def evaluate(
         now or datetime.now(timezone.utc),
         live,
         strict,
+        old_raw,
     )
 
 
@@ -410,7 +465,7 @@ def load_facts(path):
     data = json.loads(Path(path).read_text(encoding="utf-8-sig"), object_pairs_hook=unique)
     fields(
         data,
-        "project target rules records outputs priority components reviewed busy example".split(),
+        "project target rules records outputs priority components reviewed busy example residual".split(),
         "대조 자료",
     )
     for k in ("rules", "records", "outputs"):
@@ -424,6 +479,10 @@ def load_facts(path):
     for k in ("rules", "records"):
         require(all(isinstance(v, dict) for v in data.get(k, {}).values()), k + " 항목 오류")
     require(all(known(v) for v in data.get("outputs", {}).values()), "산출물 식별값 오류")
+    require(isinstance(data.get("residual", []), list) and all(
+        isinstance(r, dict) and known(r.get("task")) and known(r.get("effects"))
+        for r in data.get("residual", [])
+    ), "잔여 효과의 작업·대상 필요")
     json.dumps(data, allow_nan=False)
     require(known(data.get("project")) and known(data.get("target")), "실제 프로젝트·대상 필요")
     return data
@@ -436,6 +495,7 @@ def compare(
     *,
     facts_path=None,
     old=None,
+    old_raw=None,
     changed=(),
     junit=(),
     final=False,
@@ -454,6 +514,7 @@ def compare(
         junit,
         final,
         raw=raw,
+        old_raw=old_raw,
         completion=completion,
         facts=load_facts(facts_path),
         live=live,
@@ -468,9 +529,19 @@ def markdown(report):
         return ", ".join(values) or "—"
 
     yield "## " + ("보완 필요" if report["errors"] else "기록 검사 통과")
-    yield f"검사 범위 {report['mode']} · 제품 완료와 실제 시험 적합성은 별도 확인"
+    yield (
+        f"검사 범위 {report['mode']} · 관리 형식 {report['context']['schema'] or '없음'}"
+        + (" · 읽기 제한" if report["context"]["degraded"] else "")
+        + " · 제품 완료와 실제 시험 적합성은 별도 확인"
+    )
     for message in report["diagnostics"]:
         yield "- " + message
+    if report["drift"]:
+        yield "- 기준 고정 후 의존 계약 변경 " + names(sorted(report["drift"]))
+    if report["unreviewedClosures"]:
+        yield "- 위험 종료 근거 미확인 " + names(report["unreviewedClosures"])
+    if report["reviewCandidates"]:
+        yield "- 경계의 미분류 결정 · 깊이 검토 후보 " + names(report["reviewCandidates"])
     yield (
         "인수 · "
         + report["acceptance"]
@@ -506,6 +577,26 @@ def markdown(report):
         )
 
 
+def forecast_markdown(report):
+    """Read-only transition forecast. Nothing here is a decision to re-run a test."""
+    rows = report["forecast"]
+    groups = {}
+    for key, row in sorted(rows.items()):
+        groups.setdefault(row["group"], []).append(key)
+    yield "\n## 전환 예상표 · 쓰기 없음"
+    yield f"검증 {len(rows)}건 · 중복 없이 한 묶음에만 속한다. 승인된 전환에서만 적용 근거를 추가한다."
+    yield "\n| 묶음 | 건수 | 검증 ID |"
+    yield "|---|---|---|"
+    for group in engine.GROUPS:
+        if groups.get(group):
+            yield f"| {group} | {len(groups[group])} | " + ", ".join(groups[group]) + " |"
+    for key, row in sorted(rows.items()):
+        if row["group"] != "유지 가능":
+            yield f"- {key} · {row['group']} · {row['why']}"
+            if row.get("criterion"):
+                yield "  - criteria 후보 " + json.dumps(row["criterion"], ensure_ascii=False)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("record", type=Path)
@@ -519,31 +610,43 @@ def main():
         "--completion", action="store_true", help="also check outputs, scope, unresolved work and acceptance"
     )
     parser.add_argument("--facts", type=Path, help="trusted source and current configuration export")
+    parser.add_argument(
+        "--forecast", action="store_true", help="read-only transition forecast per verification"
+    )
     args = parser.parse_args()
     try:
         doc, raw, (start, end) = read_record(args.record)
-        old = read_record(args.previous)[0] if args.previous else None
+        old, old_raw = (None, None)
+        if args.previous:
+            old, old_raw, _ = read_record(args.previous)
         report = compare(
             args.record,
             doc,
             raw,
             facts_path=args.facts,
             old=old,
+            old_raw=old_raw,
             changed=args.changed,
             junit=args.junit,
             final=args.final,
             completion=args.completion,
         )
         if args.save_as:
+            require(not args.forecast, "--forecast는 읽기 전용이므로 --save-as와 함께 쓸 수 없음")
             require(
-                not any(s.startswith(("불완전", "형식 ")) for s in report["diagnostics"]),
+                not report["context"]["degraded"]
+                and not any(s.startswith(("불완전", "형식 ")) for s in report["diagnostics"]),
                 "불완전한 입력은 저장할 수 없음",
             )
             require(args.junit, "--save-as는 JUnit 반영 시에만 사용")
             require(not report["unmapped_failures"], "매핑 밖 실패를 먼저 검토한 뒤 반영하세요")
             # Persist invalidations too, so reopening the draft cannot resurrect an old pass.
+            # A source that merely could not be read right now is not written down as stale:
+            # that would freeze a temporary gap into the record.
             for key, verdict in report["verdicts"].items():
                 prior = doc.get("results", {}).get(key)
+                if verdict["availability"] or not verdict["persistChange"]:
+                    continue
                 if verdict["status"] == "stale" and prior and prior["status"] != "stale":
                     doc.setdefault("history", []).append({"id": key, "result": prior})
                     doc["results"][key] = dict(prior, status="stale")
@@ -556,7 +659,10 @@ def main():
         if args.json:
             print(json.dumps(report, ensure_ascii=False, indent=2))
         else:
-            print("\n".join(markdown(report)))
+            lines = list(markdown(report))
+            if args.forecast:
+                lines += list(forecast_markdown(report))
+            print("\n".join(lines))
             if args.save_as:
                 print("\n새 반영본 생성 · 원문과 대조 후 채택 필요")
         return int(bool(report["errors"]))

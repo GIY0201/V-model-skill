@@ -1,0 +1,51 @@
+{
+  "project": "무인 보관함 수령",
+  "target": "L-41",
+  "example": true,
+  "outputs": {
+    "M-code/api": "1",
+    "M-door/ui": "1"
+  },
+  "records": {
+    "E-M-codeapi": {
+      "entry": {"kind":"artifact","by":"예시 담당자","at":"2025-01-01T00:00:00+09:00","source":"예시/E-M-codeapi","task":"M-code","output":"api","identity":"1","target":"L-41"},
+      "authorized": true
+    },
+    "E-M-doorui": {
+      "entry": {"kind":"artifact","by":"예시 담당자","at":"2025-01-01T00:00:00+09:00","source":"예시/E-M-doorui","task":"M-door","output":"ui","identity":"1","target":"L-41"},
+      "authorized": true
+    },
+    "E-V-code": {
+      "entry": {"kind":"observation","by":"예시 담당자","at":"2025-01-01T00:00:00+09:00","source":"예시/E-V-code","method":"simulation","summary":"코드가 다르면 개방 요청이 한 건도 발생하지 않는다.","refs":["V-code"],"target":"L-41","env":"모의","basis":"r1"},
+      "authorized": true,
+      "samples": {"V-code":{"definition":"e3391567be071d6e917fe0a48f26eb1698172450a979755679767eef88036c7d","status":"pass"}},
+      "bindings": {"V-code":"9da8c149696470c564a901ace98a64875d3bce1a4f4d9ce797d8d4e7e65caddf"}
+    },
+    "E-V-auth": {
+      "entry": {"kind":"observation","by":"예시 담당자","at":"2025-01-01T00:00:00+09:00","source":"예시/E-V-auth","method":"simulation","summary":"대조한 요청의 승인 결과만 해당 화면에 전달된다.","refs":["V-auth"],"target":"L-41","env":"모의","basis":"r1"},
+      "authorized": true,
+      "samples": {"V-auth":{"definition":"ae7be7dd634ae329d4c4e29f402084354e69eff4d25f8d2bb4b8633f4c9d591e","status":"pass"}},
+      "bindings": {"V-auth":"c6341e550cdf694e7bb860a62d937f8bb115cc09be032fe839e64061294fba17"}
+    },
+    "E-V-open": {
+      "entry": {"kind":"observation","by":"예시 담당자","at":"2025-01-01T00:00:00+09:00","source":"예시/E-V-open","method":"simulation","summary":"응답이 누락되면 개방 성공을 표시하지 않는다.","refs":["V-open"],"target":"L-41","env":"모의","basis":"r1"},
+      "authorized": true,
+      "samples": {"V-open":{"definition":"c77e108b2175b1536098be1b9d291092cb8ca6322850c5b8aad9f71398a1dd1f","status":"pass"}},
+      "bindings": {"V-open":"3df5821e33339a3c8e38ca53c8566c929ab69d8e863474da5e577e4ef1b8603f"}
+    },
+    "E-scope": {
+      "entry": {"kind":"scope","by":"예시 담당자","at":"2025-01-01T00:00:00+09:00","source":"예시/E-scope","rev":"r1","acceptance":"required","acceptor":"예시 담당자"},
+      "authorized": true,
+      "scopeDigest": "c6eb9c95d89f367a8777521eeb91532c5ce2ccc143bfa4dce7710bc7e7309d53"
+    }
+  },
+  "rules": {
+    "V-code": {"project":"무인 보관함 수령","verification":"V-code","basis":"r1","level":"system","allowedMethods":["simulation"],"expected":"코드가 다르면 개방 요청이 한 건도 발생하지 않는다."},
+    "V-auth": {"project":"무인 보관함 수령","verification":"V-auth","basis":"r1","level":"integration","allowedMethods":["simulation"],"expected":"대조한 요청의 승인 결과만 해당 화면에 전달된다."},
+    "V-open": {"project":"무인 보관함 수령","verification":"V-open","basis":"r1","level":"system","allowedMethods":["simulation"],"expected":"응답이 누락되면 개방 성공을 표시하지 않는다."},
+    "V-door": {"project":"무인 보관함 수령","verification":"V-door","basis":"r1","level":"integration","allowedMethods":["physical"],"expected":"개방 요청과 대응하는 열림 센서 신호를 구분한다."},
+    "V-missing": {"project":"무인 보관함 수령","verification":"V-missing","basis":"r1","level":"system","allowedMethods":["simulation"],"expected":"응답 기한이 지나면 화면이 개방 미확인으로 바뀐다."},
+    "V-use": {"project":"무인 보관함 수령","verification":"V-use","basis":"r1","level":"use","allowedMethods":["use"],"expected":"본인 물품을 수령하고 현장 문 상태와 표시가 일치한다."}
+  },
+  "reviewed": true
+}

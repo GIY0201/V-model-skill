@@ -3,6 +3,32 @@
 
 [GitHub Releases](https://github.com/GIY0201/V-model-skill/releases) · [변경 이력](https://github.com/GIY0201/V-model-skill/commits/main/) · [기여자](https://github.com/GIY0201/V-model-skill/graphs/contributors)
 
+## v1.5.1 설치와 호환성
+
+[설치 ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.1/vmodel-skill-v1.5.1.zip)에는 스킬 폴더가 들어 있다. [PyPI](https://pypi.org/project/vmodel-skill/1.5.1/)에서는 같은 스킬에 명령줄 도구를 더한 패키지를 설치할 수 있다. [자동 업데이트](README.updates.md)는 별도로 선택한다. 일반 설치는 예약 작업을 등록하지 않는다.
+
+- 1.4.0에서 1.5.1로 넘어가면서 관리 형식 4를 지원한다. 기존 형식 3의 기록은 계속 읽으며 자동 변환하지 않는다. 1.4.0에서는 형식 4의 기록을 편집하지 않는다.
+- 1.4.0 사용자 설치본을 자동 업데이트 도구로 전환하려면 원본을 보존하고 새 도구로 `enable --upgrade`를 한 번 실행한다. 수정한 설치본은 덮어쓰지 않는다.
+- 1.5.0은 공개하지 않은 시험판이다. 초기 형식 4 기록은 사본에서 `--forecast`와 당시 자료를 대조한다. 검증이 의존하는 인터페이스 범위가 달라졌다면 근거를 다시 확인한다. [판정 기준과 근거](vmodel-skill/references/evidence.md)를 참고한다.
+
+### 배포본 만들기와 확인
+
+깨끗한 소스에서 [화면 빌드 절차](dashboard/README.md)를 따라 빌드와 브라우저 검사를 진행한다. 아래 명령에는 Python 3.9와 3.14, uv, GitHub CLI가 필요하다. `python3`은 3.9를 사용하고 `python3.14`를 경로에 둔다. 오프라인 빌드 전에 `uv build --out-dir <임시 폴더>`로 pyproject.toml의 빌드 의존성을 캐시에 준비한다.
+
+```sh
+python3 -B validation/v1.5.1/build_local.py
+python3 -IB validation/v1.5.1/launcher_probe.py dist/vmodel-skill-v1.5.1.zip
+gh release download v1.4.0 -R GIY0201/V-model-skill -D dist -p vmodel-skill-v1.4.0.zip -p SHA256SUMS
+python3 -B updater/build.py
+python3 -B -m unittest discover -s updater/tests
+python3.14 -B -m unittest discover -s updater/tests
+python3 -I validation/skill-updater/smoke.py
+```
+
+빌드 스크립트는 ZIP, wheel, sdist를 검사하고 추출한 사본에서 회귀 시험을 실행한다. 자동 업데이트 도구는 기존 설치본을 식별하기 위해 1.4.0 설치 ZIP과 해당 버전의 SHA256SUMS를 읽는다. 새 릴리스의 파일 7개는 별도 폴더에 모은다. 설치 ZIP, 검증한 커밋의 소스 ZIP, wheel, sdist, 업데이트 명세, 업데이트 도구와 도구의 체크섬이다. 이 폴더에서 새 SHA256SUMS를 만들어 함께 첨부한다.
+
+GitHub Actions에서 같은 설치 ZIP으로 Linux, macOS, Windows 실행 파일을 확인한다. 검증한 커밋에 태그를 붙이고 변경 불가 릴리스 초안의 첨부 파일을 대조한 뒤 공개한다. 태그에서 `publish.yml`을 수동으로 실행해 검증한 wheel과 sdist만 PyPI에 올린다. 게시 후에는 두 배포처에서 파일을 다시 내려받아 대조하고 새 가상 환경에서 예제와 현황판을 확인한다.
+
 ## v1.4.0 설치와 호환성
 
 기본 설치는 [스킬 ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.4.0/vmodel-skill-v1.4.0.zip)을 풀어 한 폴더를 복사하는 방식이다. wheel은 같은 파일을 CLI와 함께 설치한다. 현황판은 한국어다. 지침 등록과 시험 보고서 연결은 프로젝트별로 한다. 자동 저장은 변경 작업을 맡은 AI가 지침에 따라 실행한다. 백그라운드 파일 감시나 모든 도구의 실행 제어를 보장하지 않는다.
@@ -20,7 +46,7 @@
 
 같은 Mac에서 순차적으로 인계했다. 별도 기기 간 동기화, 동시 쓰기, 선택적 외부 훅, 실제 장비 제어와 사용자 인수는 이 시험에 포함되지 않았다. 과거의 시험 기록을 현재 산출물에 그대로 적용하지 않는다. 사용자는 원자료와 승인 범위를 별도로 확인해야 한다.
 
-## 배포물 만들기
+## 1.4.0 배포물 만들기
 
 메타데이터와 네 언어 README, 태그, 설치 예, Python 패키지 버전을 일치시킨다. 발행한 버전의 파일을 바꾸지 않는다. 빌드는 Python 3.9와 3.14, uv, Node.js, npm, Playwright Chromium을 사용한다. 먼저 [화면 빌드 안내](dashboard/README.md)에 따라 도구와 로컬 캐시를 준비한다. Python 빌드에는 pyproject.toml에 지정된 hatchling과 의존성의 uv 캐시가 필요하다.
 

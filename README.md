@@ -6,20 +6,24 @@
 
 **목표를 말하면 AI가 중요한 결정을 묻고, 무엇부터 만들지와 각 단계에서 어떻게 확인할지를 하나의 `design.md`에 정리합니다.**
 
-[바로 시작](#시작하기) · [설치](#설치) · [설계 예제](examples/handover.ko.md) · [검사기](#검증)　|　[v1.4.0](https://github.com/GIY0201/V-model-skill/releases/tag/v1.4.0) · [MPL-2.0](LICENSE)
+[바로 시작](#시작하기) · [설치](#설치) · [설계 예제](examples/handover.ko.md) · [검사기](#검증)　|　[v1.5.1](https://github.com/GIY0201/V-model-skill/releases/tag/v1.5.1) · [MPL-2.0](LICENSE)
 
 앱 하나부터 센서·펌웨어·앱이 연결된 시스템까지 같은 스킬을 씁니다. GitHub Spec Kit 설치 없이 일반 채팅에서 시작할 수 있습니다.
 
 **설치 후 바로 호출**　Codex에서는 `$vmodel-skill`, Claude Code에서는 `/vmodel-skill` 뒤에 목표를 적으세요.
 
+**v1.5.1**　구성도의 상자와 연결에 쉬운 이름과 한 문장 설명, 용어 풀이가 붙습니다. 스킬이 불리는 조건을 설계 기록과 관련된 일로 좁혔고, 참고 문서를 [자동 기록](vmodel-skill/references/progress.md), [원자료와 관리 형식](vmodel-skill/references/evidence.md), [실행 통제](vmodel-skill/references/execution-control.md)로 나눴습니다. 관리 형식 4의 [완성 예시](vmodel-skill/examples/locker.form4.ko.md)를 추가했습니다.
+
+**1.4.0 이후 변경**　문서 개정 번호만 올려도 과거 시험 결과가 사라지지 않습니다. [관리 형식 4](vmodel-skill/references/evidence.md)에서 검증별 판정 기준을 한 번 고정하고, 그 기준이 의존하는 요구·인터페이스의 내용까지 함께 남깁니다. 단위나 실패 동작이 실제로 바뀌면 그 판정만 보류합니다. 원관측과 현행 판단을 두 줄로 나눠 보여 주고, 자료를 지금 읽지 못하는 것과 설계가 바뀐 것을 구별합니다.
+
 **v1.4.0**　한국어 현황판에서 구성도와 동작 흐름, 검증 근거를 확인하세요. 프로젝트별로 [자동 기록을 연결](vmodel-skill/references/progress.md)하면 다른 AI가 이어서 작업할 수 있습니다.
 
-[설치 ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.4.0/vmodel-skill-v1.4.0.zip) · [Python wheel](https://github.com/GIY0201/V-model-skill/releases/download/v1.4.0/vmodel_skill-1.4.0-py3-none-any.whl)
+[설치 ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.1/vmodel-skill-v1.5.1.zip) · [PyPI](https://pypi.org/project/vmodel-skill/1.5.1/) · [Python wheel](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.1/vmodel_skill-1.5.1-py3-none-any.whl)
 
-Python 패키지는 선택 사항입니다. 빈 가상 환경에서 로컬 wheel을 설치한 뒤 `vmodel-skill path`로 스킬 위치를 확인하세요. AI 도구에 등록하거나 프로젝트 연결을 켜는 작업은 별도입니다.
+Python 패키지는 선택 사항입니다. 빈 가상 환경에서 아래 명령으로 설치한 뒤 `vmodel-skill path`로 스킬 위치를 확인하세요. AI 도구에 등록하거나 프로젝트 연결을 켜는 작업은 별도입니다.
 
 ```sh
-python -m pip install --no-index ./vmodel_skill-1.4.0-py3-none-any.whl
+python -m pip install vmodel-skill==1.5.1
 vmodel-skill path
 ```
 
@@ -78,11 +82,13 @@ V모델은 설계할 때 그 결정을 어떻게 확인할지도 정합니다. �
 
 ## 설치
 
+**사용자용 자동 업데이트**　Python 3.9 이상에서 [업데이트 도구](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.1/skill-updater.pyz)를 내려받은 폴더에서 `python3 -I skill-updater.pyz enable`을 한 번 실행하면 사용자 폴더에 설치하거나 기존 원본을 등록하고 매일 호환되는 정식 버전을 확인합니다. Windows에서는 `py -3`을 사용하세요. 프로젝트별 복사본은 유지됩니다. [기존 사용자 전환·복원·해제](README.updates.md)
+
 **일반 채팅**에서는 위의 [시작하기](#시작하기)만 따라 하세요. Python은 선택 사항입니다. 다른 대화에서 재개할 때는 스킬 본문과 최신 설계 기록을 함께 전달합니다.
 
 **코딩 에이전트**에서는 다음 순서로 설치합니다.
 
-1. 설치용 [vmodel-skill-v1.4.0.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.4.0/vmodel-skill-v1.4.0.zip)을 내려받아 압축을 풉니다. 예제와 테스트까지 필요하면 [이 버전의 소스 코드](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.4.0.zip)를 받으세요.
+1. 설치용 [vmodel-skill-v1.5.1.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.1/vmodel-skill-v1.5.1.zip)을 내려받아 압축을 풉니다. 예제와 테스트까지 필요하면 [이 버전의 소스 코드](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.5.1.zip)를 받으세요.
 2. `vmodel-skill/` 폴더 전체를 작업할 프로젝트에 복사합니다.
 
 **이전 버전에서 업데이트**　수정한 내용을 백업하고 프로젝트와 전역 설치 경로에서 예전 스킬 폴더나 링크를 밖으로 옮기세요. 새 ZIP에 들어 있는 `vmodel-skill/`만 설치한 뒤 새 세션을 여세요. 기존 `design.md`는 그대로 사용합니다.

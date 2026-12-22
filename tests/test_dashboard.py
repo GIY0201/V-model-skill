@@ -60,6 +60,32 @@ class Render(unittest.TestCase):
         self.assertEqual(paths[3]["steps"][0]["tests"], ["V-04","V-11"])
         self.assertFalse(any("해제" in s["event"] for c in paths for s in c["steps"]))
 
+    def test_diagram_captions_do_not_change_evidence(self):
+        before = ui.snapshot(self.path)
+        captions = before["diagram"]
+        self.assertEqual(captions["nodes"]["D-lock"]["name"], "문 열림 확인")
+        self.assertEqual(captions["links"]["개방 요청"], "문 열기 요청")
+        self.assertEqual(captions["terms"], {})
+        self.assertEqual(before["links"][2]["label"], "개방 요청")
+        self.assertIn("문 감지 장치", before["items"]["D-lock"]["text"])
+        self.assertEqual(RAW, (ROOT / "vmodel-skill/examples/locker.ko.md").read_text(encoding="utf-8"))
+        self.path.write_text(RAW[:RAW.index("## 구성도")] + RAW[RAW.index("```vmodel"):], encoding="utf-8")
+        after = ui.snapshot(self.path)
+        self.assertEqual(after["diagram"], dict(nodes={}, links={}, terms={}))
+        for field in ("items", "groups", "links", "features", "candidates", "verdicts", "counts", "completion"):
+            self.assertEqual(before[field], after[field], field)
+
+    def test_diagram_terms_and_bad_captions(self):
+        plant = ui.snapshot(ROOT / "examples/irrigation.ko.md")
+        self.assertEqual(plant["diagram"]["terms"]["ms"], "1초의 1,000분의 1")
+        table = "| 구성도 용어 | 뜻 |\n|---|---|\n| 예시 | 화면에 나오지 않는 말 |\n"
+        self.path.write_text(RAW+"\n```markdown\n"+table+"```\n", encoding="utf-8")
+        self.assertEqual(ui.snapshot(self.path)["diagram"]["terms"], {})
+        self.path.write_text(RAW+"\n"+table+table, encoding="utf-8")
+        data = ui.snapshot(self.path)
+        self.assertIn("중복", data["diagram"]["warning"])
+        self.assertEqual(data["verdicts"], ui.snapshot(EXAMPLE)["verdicts"])
+
     def test_no_fabrication(self):
         d=ui.snapshot(ROOT/"validation/v1.2.0/irrigation.md")
         self.assertEqual(d["features"],[])

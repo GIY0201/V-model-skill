@@ -6,20 +6,24 @@
 
 **说出你想实现的目标。AI 会先和你确认关键决策，再把开发顺序和每一步的验证方法写进同一份 `design.md`。**
 
-[快速开始](#快速开始) · [安装](#安装) · [设计示例](examples/handover.zh-CN.md) · [检查工具](#验证)　|　[v1.4.0](https://github.com/GIY0201/V-model-skill/releases/tag/v1.4.0) · [MPL-2.0](LICENSE)
+[快速开始](#快速开始) · [安装](#安装) · [设计示例](examples/handover.zh-CN.md) · [检查工具](#验证)　|　[v1.5.1](https://github.com/GIY0201/V-model-skill/releases/tag/v1.5.1) · [MPL-2.0](LICENSE)
 
 同一个技能既能用于开发独立应用，也能用于设计由传感器、固件和软件组成的系统。无需安装 GitHub Spec Kit，在普通对话中就能开始。
 
 **安装后调用**　在 Codex 中输入 `$vmodel-skill`，在 Claude Code 中输入 `/vmodel-skill`，然后写下你的目标。
 
+**v1.5.1**　架构图中的方框和连接现在带有易懂的名称、一句话说明和术语解释。技能的触发条件收窄为与设计记录相关的工作。参考文档拆分为[自动记录](vmodel-skill/references/progress.md)、[原始资料与管理格式](vmodel-skill/references/evidence.md)和[执行控制](vmodel-skill/references/execution-control.md)，并新增管理格式 4 的[完整示例](vmodel-skill/examples/locker.form4.ko.md)。
+
+**自 1.4.0 以来的更改**　仅提升记录修订号不再使过去的测试结果失效。[管理格式 4](vmodel-skill/references/evidence.md) 为每项验证一次性固定判定基准，并同时保留该基准所依赖的需求与接口内容。只有当单位或失败行为确实改变时，才保留该项判定。原始观测与当前判断分两行显示，并区分“此刻读不到资料”与“设计已更改”。
+
 **v1.4.0**　使用韩语仪表板查看架构、运行流程和验证依据。为项目[启用自动记录](vmodel-skill/references/progress.md)后，可将工作交接给另一个 AI。
 
-[技能 ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.4.0/vmodel-skill-v1.4.0.zip) · [Python wheel](https://github.com/GIY0201/V-model-skill/releases/download/v1.4.0/vmodel_skill-1.4.0-py3-none-any.whl)
+[技能 ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.1/vmodel-skill-v1.5.1.zip) · [PyPI](https://pypi.org/project/vmodel-skill/1.5.1/) · [Python wheel](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.1/vmodel_skill-1.5.1-py3-none-any.whl)
 
-Python 包为可选项。在全新的虚拟环境中安装本地 wheel，使用 `vmodel-skill path` 查看技能位置。注册到 AI 工具和连接项目需要分别操作。
+Python 包为可选项。在全新的虚拟环境中从 PyPI 安装，使用 `vmodel-skill path` 查看技能位置。注册到 AI 工具和连接项目需要分别操作。
 
 ```sh
-python -m pip install --no-index ./vmodel_skill-1.4.0-py3-none-any.whl
+python -m pip install vmodel-skill==1.5.1
 vmodel-skill path
 ```
 
@@ -77,11 +81,13 @@ vmodel-skill dashboard "SKILL_PATH/examples/locker.ko.md" -o locker.html
 
 ## 安装
 
+**可选的自动更新**　下载[更新工具](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.1/skill-updater.pyz)，在下载目录中使用 Python 3.9 或更高版本运行一次 `python3 -I skill-updater.pyz enable`，安装或注册用户级副本，每天检查兼容的稳定版本。Windows 请使用 `py -3`。项目内的副本保持不变。[迁移与回退（韩文）](README.updates.md)
+
 **普通对话**只需按照[快速开始](#快速开始)操作，无需 Python。换到新对话时，请同时提供技能说明和最新的设计记录。
 
 **编程助手**可以在项目内安装。
 
-1. 下载并解压安装包 [vmodel-skill-v1.4.0.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.4.0/vmodel-skill-v1.4.0.zip)。如需示例和测试，请下载[此版本的源代码](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.4.0.zip)。
+1. 下载并解压安装包 [vmodel-skill-v1.5.1.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.1/vmodel-skill-v1.5.1.zip)。如需示例和测试，请下载[此版本的源代码](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.5.1.zip)。
 2. 将整个 `vmodel-skill/` 文件夹复制到下列一个位置。
 
 **从旧版本升级**　备份本地修改，将旧的技能文件夹或链接移出项目级和用户级技能目录。仅安装新 ZIP 中的 `vmodel-skill/`，然后开启新会话。已有的 `design.md` 可继续使用。

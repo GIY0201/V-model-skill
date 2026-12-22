@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 import React from 'react'
-import {p,parts,verdictLabel,desc,label,short,actorNames,Feature,Scenario,Mode,Step} from './model'
+import {p,parts,verdictLabel,diagramNode,definitions,linkText,label,short,actorNames,Feature,Scenario,Mode,Step} from './model'
 const ink='var(--color-accent, CanvasText)', blue='var(--color-icon-info, royalblue)'
 const ochre='var(--color-data-orange-4, saddlebrown)', sea='var(--color-data-teal-4, teal)'
 const tint=(color:string,n:number)=>'color-mix(in srgb, '+color+' '+n+'%, Canvas)'
@@ -130,51 +130,128 @@ const lineage=(key:string)=>{
   return chain
 }
 export const levels=Math.max(0,...parts.map(k=>lineage(k).length))
+export const trail=(key:string)=>lineage(key).map(label).join(' › ')
 export function members(key:string){return key==='root'?parts:parts.filter(k=>lineage(k).includes(key))}
 export function architecture(depth:number){
   const at=(k:string)=>k.startsWith('@')?k:depth===0?'root':lineage(k).slice(0,depth).at(-1)!
   const visible=Array.from(new Set(parts.map(at)))
-  visible.sort((a,b)=>lineage(a).join('/').localeCompare(lineage(b).join('/')))
+  // Preserve the document's order within each group.
+  const order=[...groups,...parts]
+  visible.sort((a,b)=>order.indexOf(lineage(a)[0])-order.indexOf(lineage(b)[0]))
   const edges=p.links.map(e=>({...e,src:at(e.src),dst:at(e.dst)})).filter(e=>e.src!==e.dst)
   for(const m of edges)for(const k of [m.src,m.dst])if(k.startsWith('@')&&!visible.includes(k))visible.push(k)
   return {visible,edges}
 }
-export function Architecture({depth,selected,pick}:{depth:number;selected:string;pick:(s:string,via?:string)=>void}){
-  const {visible,edges}=architecture(depth)
-  const isGroup=(id:string)=>id==='root'||!!p.groups[id]
-  const internal=visible.filter(id=>!id.startsWith('@'))
-  const external=visible.filter(id=>id.startsWith('@'))
-  const y=(id:string)=>86+visible.indexOf(id)*101+(id.startsWith('@')?36:0)
-  const port=(id:string,i:number)=>{
-    const list=edges.map((e,n)=>[e,n] as const).filter(([e])=>e.src===id||e.dst===id)
-    return y(id)+((list.findIndex(([,n])=>n===i)+1)/(list.length+1)-0.5)*50
+
+// Reserve space for complete phrases, including terms. Only break a word if it
+// cannot fit on a line by itself. Measurements here are in SVG viewBox units.
+function wrap(text:string,width:number,size:number){
+  const lines:string[]=[]
+  let line='',used=0
+  const advance=(ch:string)=>size*(ch===' '?0.3:/[a-z0-9]/.test(ch)?0.66:1)
+  const measure=(s:string)=>Array.from(s).reduce((n,c)=>n+advance(c),0)
+  const flush=()=>{if(line)lines.push(line);line='';used=0}
+  for(const word of text.split(/\s+/).filter(Boolean)){
+    const chars=Array.from(word)
+    if(used+advance(' ')+measure(word)>width)flush()
+    if(line){line+=' ';used+=advance(' ')}
+    for(const ch of chars){
+      if(used+advance(ch)>width)flush()
+      line+=ch
+      used+=advance(ch)
+    }
   }
-  const height=Math.max(y(visible.at(-1)!)+60,90+edges.length*76)
-  const chosen=(k:string)=>k===selected||members(selected).includes(k)
-  const display=(k:string)=>k==='root'||k.startsWith('@')?desc(k):k
-  const active=(i:number)=>chosen(edges[i].src)||chosen(edges[i].dst)
-  return <svg width="100%" viewBox={'0 0 880 '+height} role="group" aria-label="시스템 아키텍처">
+  flush()
+  // Balance two-line captions instead of leaving one word by itself.
+  if(lines.length===2){
+    const words=lines[0].split(' ')
+    while(words.length>1){
+      const next=words.at(-1)+' '+lines[1]
+      if(measure(next)>width||measure(next)>=measure(lines[0]))break
+      words.pop()
+      lines[0]=words.join(' ')
+      lines[1]=next
+    }
+  }
+  return lines
+}
+function diagramBox(top:number,width:number,name:string,purpose:string){
+  const meanings=definitions(name+' '+purpose)
+  const title=wrap(name,width-26,18)
+  const body=wrap(purpose,width-26,15)
+  const notes=meanings.flatMap(s=>wrap(s,width-26,14))
+  const rule=14+title.length*23+body.length*21
+  const height=rule+(notes.length?12+notes.length*20:0)+12
+  return {top,width,height,center:top+height/2,title,body,rule,notes,name,description:[purpose,...meanings].join(' ')}
+}
+function DiagramBox({x,box,active}:{x:number;box:ReturnType<typeof diagramBox>;active:boolean}){
+  const {top,width,height,title,body,rule,notes}=box
+  const color=active?blue:ink
+  return <g transform={'translate('+x+' '+top+')'}>
+    <rect width={width} height={height} rx={10} fill={active?tint(blue,6):'Canvas'} stroke={active?blue:tint(ink,33)} strokeWidth={active?2.5:1.4}/>
+    {title.map((t,i)=><Caption key={i} x={width/2} y={29+i*23} t={t} c={color} size={18}/>)}
+    {body.map((t,i)=><text key={i} x={width/2} y={28+title.length*23+i*21} textAnchor="middle" fill={tint(ink,79)} fontSize={15}>{t}</text>)}
+    {!!notes.length&&<path d={'M14 '+rule+' h'+(width-28)} stroke={tint(ink,20)}/>}
+    {notes.map((t,i)=><text key={i} x={width/2} y={rule+23+i*20} textAnchor="middle" fill={tint(ink,75)} fontSize={14}>{t}</text>)}
+  </g>
+}
+export const direction=(e:{src:string;dst:string;unknown?:boolean})=>
+  label(e.src)+(e.unknown?' — ':' → ')+label(e.dst)+(e.unknown?' (방향을 알 수 없음)':'')
+
+export function Architecture({depth,selected,pick,stacked=false}:{depth:number;selected:string;pick:(s:string,via?:string)=>void;stacked?:boolean}){
+  const {visible,edges}=architecture(depth)
+  const selectedParts=members(selected)
+  const chosen=(k:string)=>k===selected||selectedParts.includes(k)
+  const width=stacked?286:880
+  const left=stacked?10:24,nodeWidth=stacked?width-20:334
+  const right=stacked?left:548,linkWidth=width-right-10
+  const nodes=new Map<string,ReturnType<typeof diagramBox>>()
+  let top=48,insideEnd=0
+  for(const key of visible){
+    if(key.startsWith('@')&&!insideEnd){
+      insideEnd=top
+      top+=48
+    }
+    const {name,purpose}=diagramNode(key)
+    const box=diagramBox(top,nodeWidth,name,purpose)
+    nodes.set(key,box)
+    top+=box.height+18
+  }
+  const linkStart=stacked?top+6:0
+  let next=linkStart+48
+  const links=edges.map(e=>{
+    const box=diagramBox(next,linkWidth,linkText(e.label),direction(e))
+    next+=box.height+16
+    return box
+  })
+  const port=(id:string,i:number)=>{
+    const list=edges.filter(e=>e.src===id||e.dst===id)
+    const node=nodes.get(id)!
+    return node.center+((list.indexOf(edges[i])+1)/(list.length+1)-0.5)*(node.height-14)
+  }
+  const height=Math.max(top,edges.length?next:linkStart+88)
+  return <svg width="100%" viewBox={'0 0 '+width+' '+height} role="group" aria-label="기능과 연결" style={stacked?{maxWidth:'22rem',marginInline:'auto'}:undefined}>
     <Arrows/>
-    <rect x={8} y={8} width={357} height={internal.length*101+37} fill={tint(blue,2)} stroke={tint(blue,40)} strokeDasharray="6 4" rx={15}/>
-    <Caption x={185} y={35} t={'L'+depth+'  /  '+short(p.project,16)} size={16} c={blue}/>
-    {visible.map((key,i)=>{
-      const title=key==='root'?p.project:label(key)
-      const note=key.startsWith('@')?'외부 참여자':isGroup(key)?'구성요소 '+members(key).length+'개':(parent.has(key)?desc(parent.get(key)!)+' · ':'')+key
-      return <g key={key} {...action(title,chosen(key),()=>pick(key))}>
-        <Box x={187} y={y(key)} title={title} note={note} active={chosen(key)} w={306} color={key.startsWith('@')?gray:swatches[i%4]}/>
+    <rect x={3} y={3} width={nodeWidth+left*2-6} height={(insideEnd||top)-5} fill={tint(blue,2)} stroke={tint(blue,40)} strokeDasharray="6 4" rx={15}/>
+    <Caption x={left+nodeWidth/2} y={31} t="기능" size={16}/>
+    {!!insideEnd&&<Caption x={left+nodeWidth/2} y={insideEnd+30} t="함께 쓰는 사람과 외부 서비스" size={16}/>}
+    {[...nodes].map(([key,box])=>
+      <g key={key} {...action(box.name,chosen(key),()=>pick(key))} aria-description={box.description}>
+        <DiagramBox x={left} box={box} active={chosen(key)}/>
       </g>
-    })}
-    {external.length>0&&<Caption x={186} y={y(external[0])-50} t="시스템 외부" size={15} c={gray}/>}
+    )}
+    {edges.length>0&&<Caption x={right+linkWidth/2} y={linkStart+31} t="주고받는 내용" size={16}/>}
     {edges.map((e,i)=>{
-      const x=395+Math.min(190,i*190/Math.max(1,edges.length-1)), y1=port(e.src,i),y2=port(e.dst,i)
-      const mid=63+i*76
-      return <g key={i} {...action((e.via||'외부')+' '+e.label,active(i),()=>pick(e.src,e.via))}>
-        <title>{display(e.src)+' '+(e.unknown?'방향 미확정':'→')+' '+display(e.dst)+' · '+e.label}</title>
-        <Arrow line={'M340 '+y1+' H'+x+' V'+y2+' H340'} active={active(i)} unknown={e.unknown} external={e.src.startsWith('@')||e.dst.startsWith('@')}/>
-        <path d={'M'+x+' '+((y1+y2)/2)+' L609 '+mid} stroke={active(i)?blue:gray} fill="none" strokeDasharray="3 4"/>
-        <Box x={740} y={mid} title={e.label} note={e.unknown?'방향 미확정':short(display(e.src),6)+' → '+short(display(e.dst),6)} w={262} active={active(i)}/>
+      const x=398+i*125/Math.max(1,edges.length-1),y1=port(e.src,i),y2=port(e.dst,i)
+      const box=links[i],active=chosen(e.src)||chosen(e.dst)
+      return <g key={i} {...action(box.name,active,()=>pick(e.src,e.via))} aria-description={box.description}>
+        {!stacked&&<>
+          <Arrow line={'M'+(left+nodeWidth)+' '+y1+' H'+x+' V'+y2+' H'+(left+nodeWidth)} active={active} unknown={e.unknown} external={e.src.startsWith('@')||e.dst.startsWith('@')}/>
+          <path d={'M'+x+' '+((y1+y2)/2)+' L'+right+' '+box.center} stroke={active?blue:gray} fill="none" strokeDasharray="3 4"/>
+        </>}
+        <DiagramBox x={right} box={box} active={active}/>
       </g>
     })}
-    {!edges.length&&<Caption x={610} y={88} t={depth<levels?'하위 수준에서 내부 연결 보기':'확인된 외부 연결 없음'} c={gray}/>}
+    {!edges.length&&<Caption x={right+linkWidth/2} y={linkStart+52} t={depth<levels&&p.links.length?'자세한 보기에서 연결을 확인하세요.':'표시할 연결이 없습니다.'} size={15} c={gray}/>}
   </svg>
 }

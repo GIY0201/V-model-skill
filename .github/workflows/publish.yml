@@ -15,7 +15,7 @@ permissions: {}
 concurrency: pypi-vmodel-skill
 jobs:
   publish:
-    if: github.repository == 'GIY0201/V-model-skill' && github.ref == 'refs/tags/v1.4.0'
+    if: github.repository == 'GIY0201/V-model-skill' && github.ref == 'refs/tags/v1.5.1'
     environment: pypi
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -32,11 +32,12 @@ jobs:
           set -euo pipefail
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" --jq .object.sha)" = "$GITHUB_SHA"
           test "$(gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" = false
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME" --jq .immutable)" = true
           [[ "$WHEEL" =~ ^[0-9a-f]{64}$ && "$SDIST" =~ ^[0-9a-f]{64}$ ]]
           mkdir dist
           cd dist
-          wheel=vmodel_skill-1.4.0-py3-none-any.whl
-          sdist=vmodel_skill-1.4.0.tar.gz
+          wheel=vmodel_skill-1.5.1-py3-none-any.whl
+          sdist=vmodel_skill-1.5.1.tar.gz
           gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -p "$wheel" -p "$sdist"
           printf '%s  %s\n' "$WHEEL" "$wheel" "$SDIST" "$sdist" | sha256sum --strict --check
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086

@@ -2,7 +2,7 @@
 name: Check release launchers
 on:
   push:
-    branches: [release/v1.4.0]
+    branches: [release/v1.5.1]
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,8 +21,8 @@ jobs:
         run: |
           import sys, subprocess
           from pathlib import Path
-          sys.path.insert(0, "validation/v1.4.0")
-          import verify, launcher_probe
+          sys.path.insert(0, "validation/v1.5.1")
+          import build_local as verify, launcher_probe
           tree = {name: subprocess.check_output(["git", "show", "HEAD:" + name]) for name in verify.SKILL_FILES}
           verify.inspect(tree)
           archive = Path(verify.ZIP)
@@ -31,7 +31,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: verified-skill
-          path: vmodel-skill-v1.4.0.zip
+          path: vmodel-skill-v1.5.1.zip
           if-no-files-found: error
           retention-days: 3
   launcher:
@@ -55,4 +55,4 @@ jobs:
         with:
           name: verified-skill
       - name: Verify ZIP bytes and run relocated launcher twice
-        run: python -B validation/v1.4.0/launcher_probe.py vmodel-skill-v1.4.0.zip
+        run: python -B validation/v1.5.1/launcher_probe.py vmodel-skill-v1.5.1.zip

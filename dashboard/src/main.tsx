@@ -17,20 +17,20 @@ import {Heading} from '@astryxdesign/core/Heading'
 import {Icon} from '@astryxdesign/core/Icon'
 import {HomeIcon,CpuChipIcon,ArrowsUpDownIcon,ClipboardDocumentCheckIcon} from '@heroicons/react/24/outline'
 import {themes,defaultThemeSlug} from './astryx-themes'
-import {p,keys,label,desc,short,impact,status,modes,parts,Mode,Scenario} from './model'
-import {Sequence,Architecture,Branch,architecture,members,levels} from './visuals'
+import {p,keys,label,desc,short,impact,status,modes,parts,Mode,Scenario,diagramNode,linkText,definitions} from './model'
+import {Sequence,Architecture,Branch,architecture,members,levels,direction,trail} from './visuals'
 
 function Button(props:React.ComponentProps<typeof BaseButton>){
   const small=useMediaQuery('(max-width: 42rem)')
   return <BaseButton {...props} size={small?'lg':props.size} style={{maxWidth:'100%',minHeight:small?'2.75rem':undefined}}/>
 }
-function Figure({children}:{children:React.ReactNode}){
+function Figure({children}:{children:React.ReactNode|((stacked:boolean)=>React.ReactNode)}){
   const small=useMediaQuery('(max-width: 48rem)')
   const [zoom,setZoom]=useState(false)
   return <VStack gap={2} width="100%" style={{minWidth:0}}>
     <HStack><Button label={zoom?'그림 맞추기':'그림 확대'} aria-pressed={zoom} size="sm" onClick={()=>setZoom(!zoom)}/></HStack>
     <VStack isScrollable width="100%" tabIndex={0} style={{maxHeight:small?'45vh':'75vh'}}>
-      <VStack style={{minWidth:zoom?'max(100%, 64rem)':undefined}}>{children}</VStack>
+      <VStack style={{minWidth:zoom?'max(100%, 64rem)':undefined}}>{typeof children==='function'?children(small&&!zoom):children}</VStack>
     </VStack>
   </VStack>
 }
@@ -50,6 +50,9 @@ const firstChoice=memory.step&&(!p.features.find(f=>f.name===memory.feature)?.ca
 let resetChoice=!!firstChoice
 const focusTests=(ids:string[])=>keep({filter:ids.length?'@'+ids.join(','):'전체'})
 const need:Record<string,string>={required:'필수',proposed:'필수 제안',optional:'참고'}
+// Classification never depends on the wording of a reason, so translating one cannot move a row.
+const method:Record<string,string>={simulation:'모의 시험',software:'소프트웨어',physical:'실물',inspection:'검사',use:'사용 확인'}
+const reviewed:Record<string,string>={reuse:'재사용 검토',rejudge:'재판정',confirm:'확인',retest:'재시험 판단',withdraw:'철회'}
 const nav=[['home','현황',HomeIcon],['system','구성도',CpuChipIcon],['diagram','동작 흐름',ArrowsUpDownIcon],['checks','검증 근거',ClipboardDocumentCheckIcon]] as const
 const tests=keys('V')
 const passed=(id:string)=>p.verdicts[id].effective
@@ -81,8 +84,10 @@ function Tests({ids,full=false}:{ids:string[];full?:boolean}){
           return <Text key={key}>{key} · {c.text} · 담당 {c.owner} · {c.release}</Text>
         })}
         {full&&<>
-          <Text>당시 {status[v.recorded]} · 관측 {v.observed.summary||'미확인'}</Text>
-          <Text color="secondary">{[v.observed.method,v.observed.target,v.observed.env,v.observed.basis,v.observed.by,v.observed.at,v.observed.case].filter(Boolean).join(' · ')||'시험 시각과 실제 조건 미확인'}</Text>
+          <Text>원관측 · 당시 {status[v.observed.status]||'미확인'} · {v.observed.summary||'요약 미확인'}</Text>
+          <Text color="secondary">{[method[v.observed.method]||v.observed.method,v.observed.target,v.observed.env,v.observed.basis,v.observed.by,v.observed.at,v.observed.run,v.observed.case].filter(Boolean).join(' · ')||'시험 시각과 실제 조건 미확인'}</Text>
+          <Text>현행 적용 · {status[v.currency]||v.currency||status[v.display]} · 산출물 {v.artifacts} · 기준 {v.pinned?'고정됨':'문서 개정 상속'}</Text>
+          <Text color="secondary">{v.applied.outcome?[reviewed[v.applied.outcome]||v.applied.outcome,v.applied.difference,v.applied.by,v.applied.at,v.applied.observation&&'원관측 '+v.applied.observation].filter(Boolean).join(' · '):'검토 계층 없음 · 원관측을 직접 적용'}</Text>
           {p.features.flatMap(f=>f.cases.flatMap(c=>c.steps.flatMap((s,i)=>s.tests.includes(k)?
             [<Button key={s.line} label={f.name+' · '+c.name+' '+(i+1)+'단계'} size="sm" href="#diagram" onClick={()=>{resetChoice=false;keep({feature:f.name,scenario:c.name,index:i,step:identity(s),mode:'sequence'})}}/>]:[])))}
         </>}
@@ -119,7 +124,8 @@ function Related({ids}:{ids:string[]}){
 function Home(){
   const mandatory=tests.filter(k=>p.verdicts[k].need!=='optional')
   const simulated=mandatory.filter(k=>passed(k)&&p.verdicts[k].observed.method==='simulation')
-  const changed=mandatory.filter(k=>p.verdicts[k].display==='stale'&&p.verdicts[k].reasons.some(r=>r.includes('산출물')))
+  const changed=mandatory.filter(k=>p.verdicts[k].display==='stale'&&p.verdicts[k].artifactMismatch)
+  const held=mandatory.filter(k=>p.verdicts[k].availability||p.verdicts[k].recoverable)
   const risks=keys('H')
   const live=p.context.live
   const next=p.next[0]
@@ -127,7 +133,7 @@ function Home(){
     <Summary title="현황" body="설계에 기록된 목표와 검증을 보여 줍니다. 시험 집계만으로 작업 종료나 인수를 확정하지 않습니다."/>
     <VStack gap={2}>
       <Heading level={2}>{p.completion.complete?'전체 조건 충족':'완료 보류'} · {p.acceptance}</Heading>
-      <Text>종료 작업 {Object.values(p.work).filter(w=>w.status==='종료').length} / {keys('M').length} · 미결 위험 {p.risks.length}건</Text>
+      <Text>종료 작업 {Object.values(p.work).filter(w=>w.status==='종료').length} / {keys('M').length} · 미결 위험 {p.risks.length+p.unreviewedClosures.length}건</Text>
       <Text>{next?'다음 후보　'+next.id+' '+desc(next.id)+' · '+next.action+' '+next.tests.join(', ')+' · '+next.reason:p.conditions.find(c=>!c.resolved)?.release||p.completion.reasons.join(' · ')||'남은 후보 없음'}</Text>
       <Text color="secondary">실제 파일 대조　{live.status||'미연결 · 문서만 조회'} {live.checkedAt&&' · '+live.checkedAt+' · '+live.covered+'개 경로'} {live.pending?' · 미반영 '+live.pending+'건':''} {live.busy?' · 실행 확인 필요':''}</Text>
     </VStack>
@@ -140,6 +146,10 @@ function Home(){
       {!!simulated.length&&<Text weight="semibold">통과 중 모의 시험 {simulated.length}건 · 실물 작동은 별도 확인이 필요합니다.</Text>}
       {!!changed.length&&<><Text>시험 당시 산출물과 현재 구성을 대조하세요. 이전 수락은 변경된 구성에 적용되지 않습니다.</Text>
         <Button size="sm" label={'산출물 재검토 '+changed.length+'건'} href="#checks" onClick={()=>focusTests(changed)}/></>}
+      {!!held.length&&<><Text>원자료를 지금 읽지 못해 보류된 건입니다. 자료가 돌아오면 동일성 확인 후 가용성 제한만 해제합니다.</Text>
+        <Button size="sm" label={'자료 가용성 제한 '+held.length+'건'} href="#checks" onClick={()=>focusTests(held)}/></>}
+      {!!Object.keys(p.drift||{}).length&&<Text weight="semibold">기준 고정 후 의존 계약이 바뀐 검증 {Object.keys(p.drift).length}건 · {Object.keys(p.drift).join(', ')}</Text>}
+      {!!p.unreviewedClosures?.length&&<Text weight="semibold">위험 종료 근거 미확인 {p.unreviewedClosures.join(', ')} · 검토 근거 없이 완료로 세지 않습니다.</Text>}
       {Object.entries(p.counts).map(([kind,groups])=><HStack key={kind} gap={2} wrap="wrap" vAlign="center">
         <Text weight="medium">{kind==='required'?'필수':'참고'} {Object.values(groups).flat().length}건</Text>
         {Object.entries(groups).map(([s,ids])=><Button size="sm" key={s} label={status[s]+' '+ids.length} href="#checks" onClick={()=>focusTests(ids)}/>)}
@@ -169,24 +179,51 @@ function Structure(){
   const [depth,change]=useState(Math.min(memory.depth??levels,levels))
   const [picked,setPicked]=useState(memory.picked||'')
   const [connection,setConnection]=useState(memory.via||'')
+  const [details,showDetails]=useState(false)
   const pick=(picked:string,via='')=>{keep({picked,via});setConnection(via);setPicked(picked)}
-  if(!parts.length)return <VStack gap={4}><Summary title="구성도" body="구성요소 또는 인터페이스가 확인되지 않았습니다. AI에게 각 결정의 component 여부와 소속 그룹, I의 양끝을 확인해 달라고 요청하세요."/><Text>그림에서 제외된 결정 {keys('D').length}개</Text><List ids={keys('D')}/></VStack>
+  if(!parts.length)return <VStack gap={4}><Summary title="기능과 연결" body="아직 그림에 표시할 기능이 없습니다. 각 기능이 하는 일과 서로 주고받는 내용을 설계 문서에 적어 주세요."/>
+    {!!keys('D').length&&<><Heading level={2}>설계 원문</Heading><List ids={keys('D')}/></>}
+  </VStack>
   const {visible,edges}=architecture(depth)
   const key=visible.includes(picked)?picked:visible.find(k=>members(k).includes(picked))||(members(picked).length?picked:visible[0])
   const targets=members(key)
   const associated=keys('I').filter(k=>p.items[k].refs.some(x=>targets.includes(x)))
   const related=impact([...targets,...associated])
-  const display=(id:string)=>id==='root'||id.startsWith('@')?desc(id):id
+  const selected=diagramNode(key)
+  const connected=edges.filter(e=>[key,...targets].includes(e.src)||[key,...targets].includes(e.dst))
+  const depthName=(i:number)=>i===0?'전체 역할':i===1?'주요 기능':i===levels?'세부 기능':'기능 묶음 '+(i-1)
   return <VStack gap={4}>
-    <Summary title="시스템 아키텍처" body="구성 깊이를 선택한 뒤 구성요소를 눌러 연결과 영향 범위를 확인하세요. 점선 화살표는 외부 연결, 화살촉 없는 선은 방향 미확정입니다."/>
-    <HStack gap={2} wrap="wrap">{Array.from({length:levels+1},(_,i)=><Button key={i} label={'L'+i+(i===0?' 전체':i===1?' 주요 구성':' 내부 구성')} size="sm" variant={i===depth?'primary':'secondary'} onClick={()=>{keep({depth:i});change(i)}}/>)}</HStack>
-    <Text weight="semibold">선택　{display(key)} · {targets.join(' / ')} {connection&&' · '+connection}</Text>
-    <Card padding={3}><Figure><Architecture depth={depth} selected={key} pick={pick}/></Figure></Card>
-    {edges.filter(e=>[key,...targets].includes(e.src)||[key,...targets].includes(e.dst)).map((e,i)=><Text key={i}>{e.via||'외부'}　{display(e.src)} {e.unknown?'—': '→'} {display(e.dst)} · {e.label} {e.failure&&' · 실패 시 '+e.failure}{e.unknown?' · 방향 미확정':''}</Text>)}
-    <Related key={key} ids={[...targets,...associated]}/>
-    <Heading level={2}>직접 검증</Heading><Tests ids={related.direct}/>
-    {!!related.indirect.length&&<><Heading level={2}>간접 영향 후보</Heading><Tests ids={related.indirect}/></>}
-    <Button label="동작 흐름 보기" href="#diagram"/>
+    <Summary title="기능과 연결" body={'기능을 누르면 주고받는 내용이 파란색으로 표시됩니다.'+(visible.some(k=>k.startsWith('@'))?' 점선 화살표는 외부와의 연결입니다.':'')}/>
+    {p.diagram.warning&&<Text>{p.diagram.warning}</Text>}
+    <HStack gap={2} wrap="wrap">{Array.from({length:levels+1},(_,i)=><Button key={i} label={depthName(i)} aria-pressed={i===depth} size="sm" variant={i===depth?'primary':'secondary'} onClick={()=>{keep({depth:i});change(i)}}/>)}</HStack>
+    <VStack gap={1}>
+      <Text weight="semibold">{trail(key)}</Text>
+      {selected.purpose&&<Text>{selected.purpose}</Text>}
+      {definitions(selected.name+' '+selected.purpose).map(t=><Text key={t} color="secondary">{t}</Text>)}
+    </VStack>
+    <Card padding={3}><Figure>{stacked=><Architecture depth={depth} selected={key} pick={pick} stacked={stacked}/>}</Figure></Card>
+    {!!connected.length&&<Heading level={2}>{selected.name} · 주고받는 내용</Heading>}
+    {connected.map((e,i)=>{
+      const name=linkText(e.label),failure=e.failure&&linkText(e.failure)
+      return <VStack key={i} gap={1}>
+        <Text weight={connection&&connection===e.via?'bold':'semibold'}>{name}</Text>
+        <Text>{direction(e)}</Text>
+        {failure&&<Text>문제가 생기면 · {failure}</Text>}
+        {definitions([name,direction(e),failure].join(' ')).map(t=><Text key={t} color="secondary">{t}</Text>)}
+      </VStack>
+    })}
+    <HStack gap={2} wrap="wrap">
+      <Button label="동작 흐름 보기" href="#diagram"/>
+      {!!targets.length&&<Button label={details?'설계 원문과 시험 기록 접기':'설계 원문과 시험 기록 보기'} aria-expanded={details} onClick={()=>showDetails(!details)}/>}
+    </HStack>
+    {details&&!!targets.length&&<>
+      <Text>{p.project} · {p.rev} · {p.target} · {p.env}</Text>
+      <Text weight="semibold">선택한 항목　{targets.join(' / ')} {connection&&' · '+connection}</Text>
+      {connected.map((e,i)=><Text key={i}>{e.via||'외부'}　{e.label}{e.failure&&' · '+e.failure}</Text>)}
+      <Related key={key} ids={[...targets,...associated]}/>
+      <Heading level={2}>이 기능을 확인하는 시험</Heading><Tests ids={related.direct}/>
+      {!!related.indirect.length&&<><Heading level={2}>함께 살펴볼 시험</Heading><Tests ids={related.indirect}/></>}
+    </>}
   </VStack>
 }
 const why={
@@ -292,7 +329,7 @@ function App(){
     window.addEventListener('hashchange',update)
     return ()=>window.removeEventListener('hashchange',update)
   },[])
-  useEffect(()=>{document.title=now[1]+' · '+p.project},[now])
+  useEffect(()=>{document.title=now[1]+' · '+label('root')},[now])
   const menu=<Stack as="nav" direction={compact?'horizontal':'vertical'} gap={1} wrap="wrap">
     {nav.map(([key,name,glyph])=><Button href={'#'+key} icon={compact?undefined:<Icon icon={glyph} size="sm"/>} width={compact?undefined:'100%'} size={compact?'sm':'md'} key={key} label={name} variant={now[0]===key?'primary':'ghost'}/>)}
   </Stack>
@@ -300,8 +337,8 @@ function App(){
     <VStack padding={compact?3:4} gap={2}>
       <HStack hAlign="between" vAlign="center" gap={3} wrap="wrap">
         <VStack gap={0.5}><Text color="secondary">V모델 현황판 · 조회 전용</Text>
-          <Text weight="bold" size="lg">{p.project} › {now[1]}</Text></VStack>
-        <Text color="secondary">{p.rev}　·　{p.target}　·　{p.env}</Text>
+          <Text weight="bold" size="lg">{label('root')} › {now[1]}</Text></VStack>
+        {now[0]!=='system'&&<Text color="secondary">{p.rev}　·　{p.target}　·　{p.env}</Text>}
         {p.live?<Button label="기록 다시 읽기" size="sm" onClick={()=>location.reload()}/>:<Text color="secondary">저장된 시점의 기록</Text>}
       </HStack>
       {compact&&menu}

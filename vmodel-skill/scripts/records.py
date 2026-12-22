@@ -59,22 +59,30 @@ def cell_list(line):
     return [v.strip() for v in line.strip().removeprefix("|").removesuffix("|").split("|")]
 
 
-def records(raw):
-    """Reject ambiguous tables before any partial scenario is published."""
-    title, table, fence, titles = "", None, "", {}
-    count = 0
+def prose(raw):
+    """Keep source line numbers and table boundaries, skipping fenced examples."""
+    fence = ""
     for n, line in enumerate(raw.splitlines() + [""], 1):
         code = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
         if fence:
             if line.strip().rstrip(fence[0]) == "" and len(line.strip()) >= len(fence):
                 fence = ""
             continue
-        line = line.strip()
+        if code:
+            fence, start = code[1], n
+        yield n, line.strip()
+    if fence:
+        raise ValueError(f"{start}행 닫히지 않은 코드 블록")
+
+
+def records(raw):
+    """Reject ambiguous tables before any partial scenario is published."""
+    title, table, titles = "", None, {}
+    count = 0
+    for n, line in prose(raw):
         if not line.startswith("|"):
             require(not table or count > 0, f"{n}행 {table} 시나리오 데이터 없음")
             table = None
-            if code:
-                fence, start = code[1], n
             if line.startswith("#"):
                 title = line.lstrip("# ").strip()
             continue
@@ -104,8 +112,6 @@ def records(raw):
         require(not all(re.fullmatch(r":?-+:?", c) for c in cells), f"{n}행 중복 구분선")
         count = max(count, 0) + 1
         yield table, n, ["" if c in ("-", "—") else c for c in cells]
-    if fence:
-        raise ValueError(f"{start}행 닫히지 않은 코드 블록")
 
 
 def split_pair(text, sep, line):
@@ -269,7 +275,9 @@ def relative(name):
         and "\\" not in name
         and not any(
             x in ("", ".", "..")
-            or x.lower().startswith((".env", ".git", ".ssh"))
+            # `.github` holds ordinary project files; `.git` itself stays out.
+            or x.lower() != ".github"
+            and x.lower().startswith((".env", ".git", ".ssh"))
             or x.lower() in ("credentials", "secrets", "id_rsa", "id_ed25519")
             or x.lower().endswith((".key", ".pem", ".p12"))
             for x in name.split("/")
@@ -355,6 +363,85 @@ def migration_hints(state, doc):
     return notes
 
 
+SCHEMA = 4
+READABLE = (3, 4)
+
+
+def revision_block(state, doc):
+    """Record revision: who wrote this revision, from which parent content, what is still open."""
+    rev = state.get("revision", {})
+    require(isinstance(rev, dict), "revision 객체 필요")
+    if not rev:
+        return rev
+    valid_fields(
+        rev,
+        "parentRev",
+        "parent by at openChanges changedContracts mergeParents",
+        "revision",
+        ("openChanges", "changedContracts", "mergeParents"),
+    )
+    for name in ("openChanges", "changedContracts"):
+        value = rev.get(name, [])
+        require(
+            isinstance(value, list)
+            and all(isinstance(x, str) and x in doc["items"] for x in value)
+            and len(set(value)) == len(value),
+            f"revision.{name} 현행 ID 배열 오류",
+        )
+    parents = rev.get("mergeParents", [])
+    require(isinstance(parents, list), "revision.mergeParents 배열 필요")
+    for p in parents:
+        require(isinstance(p, dict), "revision.mergeParents 항목 오류")
+        valid_fields(p, "rev", "parent", "mergeParents")
+    require(len(parents) != 1 and len({(p["rev"],p.get("parent")) for p in parents}) == len(parents)
+            and all(known(p.get("parent")) for p in parents), "서로 다른 병합 부모와 지문 둘 이상 필요")
+    return rev
+
+
+def criteria_block(state, items):
+    """Pinned verification criteria. The basis is fixed here, never inferred from the record revision."""
+    rows = state.get("criteria", {})
+    require(isinstance(rows, dict), "criteria 객체 필요")
+    for k, c in rows.items():
+        require(k in items and k.startswith("V-"), f"{k} 판정 기준 대상 오류")
+        valid_fields(
+            c, "basis by at dependsDigest", "depends artifacts note", k + " 기준", ("depends", "artifacts")
+        )
+        depends = c.get("depends", items[k].get("refs", []))
+        require(
+            isinstance(depends, list)
+            and len(set(depends)) == len(depends)
+            and all(isinstance(r, str) and r in items for r in depends),
+            f"{k} 기준 의존 ID 오류",
+        )
+        # Pinning a criterion to nothing would make every later change invisible.
+        require(
+            depends or not items[k].get("refs"),
+            f"{k} 기준 의존 ID 필요 · 빈 목록은 모든 변경을 가린다",
+        )
+        scope = c.get("artifacts")
+        if scope is not None:
+            require(
+                scope == "none"
+                or strings(scope)
+                and all(x.count("/") == 1 and all(map(known, x.split("/"))) for x in scope),
+                f"{k} 산출물 범위 오류",
+            )
+            require(scope != "none" or known(c.get("note")), f"{k} 비해당 사유 필요")
+    return rows
+
+
+def risk_block(state, items, evidence):
+    """A failure mode closes only with a linked review, the control it accepted and a reopen condition."""
+    rows = state.get("risks", {})
+    require(isinstance(rows, dict), "risks 객체 필요")
+    for k, r in rows.items():
+        require(k in items and k.startswith("H-"), f"{k} 위험 종료 대상 오류")
+        valid_fields(r, "acceptedBy scope controlDigest reopenIf", "residual by at", k + " 종료")
+        require(r["acceptedBy"] in evidence, f"{k} 종료 근거 없음 {r['acceptedBy']}")
+    return rows
+
+
 def management(raw, doc):
     matches = STATE.findall(raw)
     require(
@@ -365,13 +452,22 @@ def management(raw, doc):
         return {}, ["관리 정보 없음 · 산출물과 검증 원자료를 확인하세요"]
     state = json.loads(matches[0], object_pairs_hook=unique)
     require(isinstance(state, dict) and type(state.get("schema")) is int, "관리 형식 번호 확인")
-    if state["schema"] != 3:
+    if state["schema"] not in READABLE:
         hint = {1: "outputs 배열과 watch 경로의 대응", 2: "flows 양끝과 architecture.flows의 차이"}
         schema = state["schema"]
         return {}, [
-            f"형식 {schema} · 관리 판정 미확인 · {hint.get(schema, '지원 형식')} 확인 후 사본에서 형식 3으로 변환"
+            f"형식 {schema} · 관리 판정 미확인 · {hint.get(schema, '지원 형식')} 확인 후 "
+            f"사본에서 형식 {SCHEMA}로 변환"
         ] + migration_hints(state, doc)
-    fields(state, "project schema designRev tasks conditions evidence architecture".split(), "project-state")
+    schema = state["schema"]
+    allowed = "project schema designRev tasks conditions evidence architecture".split()
+    if schema >= 4:
+        allowed += ["minReader", "revision", "criteria", "risks"]
+    fields(state, allowed, "project-state")
+    require(
+        schema < 4 or type(state.get("minReader", schema)) is int and 1 <= state.get("minReader", schema) <= schema,
+        "minReader 정수 확인",
+    )
     require(
         state.get("project") == doc["project"] and state.get("designRev") == doc["rev"],
         "project-state 프로젝트·개정 불일치",
@@ -415,6 +511,12 @@ def management(raw, doc):
             seen.add((key, phase))
         require("resolvedBy" not in c or c["resolvedBy"].startswith("E-"), f"{k} 해제 근거 오류")
     evidence = state.get("evidence", {})
+    # Schema 4 keeps every schema 3 meaning and only adds optional provenance fields.
+    extra = {
+        "artifact": " historical intake",
+        "observation": " historical intake",
+        "review": " difference priorJudgment reviewedContracts",
+    }
     shapes = {
         "artifact": ("task output target identity", ""),
         "scope": ("rev acceptance", "acceptor"),
@@ -423,6 +525,9 @@ def management(raw, doc):
         "review": ("refs outcome summary", "target env basis"),
         "observation": ("refs target env basis method summary", "run case"),
     }
+    if schema >= 4:
+        for kind, names in extra.items():
+            shapes[kind] = (shapes[kind][0], shapes[kind][1] + names)
     for k, e in evidence.items():
         require(
             re.fullmatch(r"E-[A-Za-z0-9][\w-]*", k)
@@ -433,7 +538,10 @@ def management(raw, doc):
         )
         kind = e["kind"]
         req, opt = shapes[kind]
-        valid_fields(e, "kind source at by " + req, "supersedes " + opt, k, ("refs", "supersedes"))
+        valid_fields(
+            e, "kind source at by " + req, "supersedes " + opt, k, ("refs", "supersedes", "historical", "reviewedContracts")
+        )
+        require("historical" not in e or type(e["historical"]) is bool, f"{k} historical 불리언 필요")
         for field in ("refs", "supersedes"):
             if field in req or field in e:
                 require(strings(e.get(field)), f"{k} {field} 참조 배열 오류")
@@ -445,9 +553,13 @@ def management(raw, doc):
                         f"{k} {field} 없는 대상 {ref}",
                     )
         if kind == "artifact":
+            # Past work keeps its own spec. A retired task or a renamed output may not be
+            # re-read through today's task table, and it never counts as a current artifact.
+            retired = e["task"] in doc.get("retired", []) or (schema == 4 and e.get("historical") is True)
             require(
-                e["output"] in state.get("tasks", {}).get(e["task"], {}).get("outputs", {}),
-                f"{k} 산출물 대상 오류",
+                retired
+                or e["output"] in state.get("tasks", {}).get(e["task"], {}).get("outputs", {}),
+                f"{k} 산출물 대상 오류 · 과거 기록은 historical 또는 철회 ID로 보존",
             )
         if kind == "observation":
             require(
@@ -457,6 +569,10 @@ def management(raw, doc):
                 f"{k} 관측 방식·사례 오류",
             )
         if kind == "review":
+            if "reviewedContracts" in e:
+                reviewed = e["reviewedContracts"]
+                require(strings(reviewed) and all(r in items or r in doc.get("retired", []) for r in reviewed),
+                        f"{k} 대조 계약 ID 배열 오류")
             require(
                 e["outcome"] in ("confirm", "retest", "reuse", "rejudge", "withdraw")
                 and (e["outcome"] != "withdraw" or e.get("supersedes")),
@@ -470,19 +586,57 @@ def management(raw, doc):
                 and evidence.get(e["scope"], {}).get("kind") == "scope",
                 f"{k} 인수 근거 확인",
             )
-    return state, []
-
-
-def parse(raw, doc):
-    state, notes = management(raw, doc)
-    groups, links = structure(doc["items"], state)
-    features = scenarios(raw, doc["items"], links)
-    for k, item in doc["items"].items():
-        if k.startswith("I-") and not any(e["via"] == k for e in links):
-            ends = item.get("refs", [])
-            require(
-                len(ends) == 2 and all(x.startswith("D-") and x in doc["items"] for x in ends),
-                f"{k} 두 구성요소 필요",
+    notes = []
+    if schema >= 4:
+        revision_block(state, doc)
+        criteria_block(state, items)
+        risk_block(state, items, evidence)
+    else:
+        for name in ("revision", "criteria", "risks"):
+            require(name not in state, f"형식 {schema}에 {name} 사용 불가 · 형식 {SCHEMA} 필요")
+        drifted = [
+            k
+            for k, r in doc.get("results", {}).items()
+            if r.get("status") in ("pass", "fail")
+            and "basis" not in items.get(k, {})
+            and r.get("basis") != doc["rev"]
+        ]
+        if drifted:
+            notes.append(
+                f"형식 {schema} · 기준 개정이 생략된 V {len(drifted)}건이 현재 개정과 달라 재검토로 읽힌다 · "
+                f"당시 기준을 확인한 뒤 형식 {SCHEMA}의 criteria로 고정 · 사본에서 전환 예상표 먼저 확인"
             )
-            links.append(dict(src=ends[0], dst=ends[1], via=k, label=item.get("text", k), unknown=True))
-    return state, notes, groups, links, features
+    return state, notes
+
+
+def parse(raw, doc, partial=False):
+    """`partial` keeps the readable areas visible and names the broken one.
+
+    It never turns a broken document into a passing one: the caller marks the read degraded.
+    """
+    degraded = []
+
+    def stage(label, run, fallback):
+        try:
+            return run()
+        except (ValueError, TypeError, KeyError, AttributeError, IndexError) as exc:
+            if not partial:
+                raise
+            degraded.append(label + " · " + str(exc))
+            return fallback
+
+    state, notes = stage("관리 블록", lambda: management(raw, doc), ({}, []))
+    groups, links = stage("구성도", lambda: structure(doc["items"], state), ({}, []))
+    features = stage("시나리오", lambda: scenarios(raw, doc["items"], links), [])
+    def close_links():
+        for k, item in doc["items"].items():
+            if k.startswith("I-") and not any(e["via"] == k for e in links):
+                ends = item.get("refs", [])
+                require(
+                    len(ends) == 2 and all(x.startswith("D-") and x in doc["items"] for x in ends),
+                    f"{k} 두 구성요소 필요",
+                )
+                links.append(dict(src=ends[0], dst=ends[1], via=k, label=item.get("text", k), unknown=True))
+
+    stage("인터페이스", close_links, None)
+    return state, list(notes) + ["읽기 제한 · " + m for m in degraded], groups, links, features
