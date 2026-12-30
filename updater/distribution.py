@@ -11,5 +11,6 @@ def managed(files):
         raise ValueError("Expected full source tree")
     payload = dict(files)
     del payload[RUNNER]
+    payload.pop("examples/lesson_adapter.py", None)
     payload[MARKER] = b"vmodel-managed-4\n"
     return payload

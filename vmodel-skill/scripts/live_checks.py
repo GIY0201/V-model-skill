@@ -73,7 +73,7 @@ def inspect(core, doc, request, response, receipt):
             core, key, doc["assurance"]["cases"][key], sample, expected
         )
         receipt["cases"][key] = dict(
-            row, boundary=case["boundary"], observed=case["observed"]
+            row, mode="run", boundary=case["boundary"], observed=case["observed"]
         )
         require(row["status"] == "verified", key + " " + row["reason"])
 
@@ -140,6 +140,7 @@ def execute(core, args, doc, report, before):
                 ),
             )
             receipt["executed"] = True
+            report["completion"]["evidenceMode"] = "run"
             try:
                 receipt["exit"] = p.wait(timeout=300)
             except BaseException:

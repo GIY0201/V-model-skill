@@ -318,7 +318,7 @@ class Candidate(unittest.TestCase):
         self.record.write_text("unfinished draft")
         self.assertEqual(self.call("disconnect")["preserved"], ["AGENTS.md"])
         self.assertEqual(guide.read_bytes(), original)
-        self.assertEqual((self.root / "CLAUDE.md").read_text(), "")
+        self.assertFalse((self.root / "CLAUDE.md").exists())
         self.a.write(self.root)
         self.assertEqual(self.call("status")["status"], "연결 해제")
         self.call("sync", ok=False)

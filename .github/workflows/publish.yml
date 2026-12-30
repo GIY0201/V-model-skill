@@ -15,7 +15,7 @@ permissions: {}
 concurrency: pypi-vmodel-skill
 jobs:
   publish:
-    if: github.repository == 'GIY0201/V-model-skill' && github.ref == 'refs/tags/v1.5.4'
+    if: github.repository == 'GIY0201/V-model-skill' && github.ref == 'refs/tags/v1.5.5'
     environment: pypi
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -36,8 +36,8 @@ jobs:
           [[ "$WHEEL" =~ ^[0-9a-f]{64}$ && "$SDIST" =~ ^[0-9a-f]{64}$ ]]
           mkdir dist
           cd dist
-          wheel=vmodel_skill-1.5.4-py3-none-any.whl
-          sdist=vmodel_skill-1.5.4.tar.gz
+          wheel=vmodel_skill-1.5.5-py3-none-any.whl
+          sdist=vmodel_skill-1.5.5.tar.gz
           gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -p "$wheel" -p "$sdist"
           printf '%s  %s\n' "$WHEEL" "$wheel" "$SDIST" "$sdist" | sha256sum --strict --check
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086

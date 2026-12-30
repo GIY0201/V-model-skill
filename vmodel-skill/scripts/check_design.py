@@ -492,6 +492,14 @@ def load_facts(path):
     return data
 
 
+PLAN_HELP = (
+    "추적표만 보려면 기본 검사로 다시 열고 완료는 보류하세요. "
+    "각 G·R에 필수 V를 연결하고 vmodel.assurance.cases에 순서·금지 동작·대조 결함을 적은 뒤 "
+    "실제 근거와 함께 --require-assurance --completion으로 재검사하세요. "
+    "references/assurance.md · examples/lesson.ko.md"
+)
+
+
 def compare(
     record,
     doc,
@@ -534,8 +542,24 @@ def compare(
             result["diagnostics"].append("기존 기준 판정 · 행동 검증 미확인 · --require-assurance로 별도 확인")
         else:
             assurance.block(result, "행동 검증 계획 필요", final or completion)
+        result["diagnostics"].append(PLAN_HELP)
     if review:
         assurance.block(result, "이전 검증 조건 변경 검토 필요 · " + ", ".join(review), final or completion)
+    result["completion"]["evidenceMode"] = "replay"
+    if result["mode"] == "plan" and not result["completion"]["complete"] and not result["errors"]:
+        result["diagnostics"].append(
+            "설계 조회 · 출력 정의와 관측 원자료는 완료 판정에 필요합니다. 설계 단계에서는 미확인으로 둘 수 있습니다."
+        )
+    if any("출력 정의 필요" in row["reasons"] for row in result["work"].values()):
+        result["diagnostics"].append(
+            "출력 정의 필요 · 완료를 확인하려면 project-state의 tasks에서 각 M의 outputs에 산출물 이름을 "
+            "등록하고 --facts로 실제 산출물 식별값을 대조하세요. references/evidence.md"
+        )
+    if junit and any(row["status"] == "stale" for row in result["verdicts"].values()):
+        result["diagnostics"].append(
+            "JUnit 재검토 · project-state와 --facts에서 기준 보존본, 관측 출처, 실행 ID와 "
+            "원본 XML 지문을 확인하세요. references/checks.md"
+        )
     return result
 
 
@@ -554,6 +578,10 @@ def markdown(report):
         yield "행동 시험 실행 · " + ("통과" if receipt["passed"] else "실패") + " · " + receipt["run"]
     else:
         yield "저장된 자료 대조 · 이번에 실행한 시험 없음"
+    if report["context"].get("example"):
+        yield "예제 자료 · 실제 프로젝트의 인수·실행 근거로 사용하지 마세요."
+    if receipt.get("reason"):
+        yield "이번 실행 보류 사유 · " + receipt["reason"]
     for message in report["diagnostics"]:
         yield "- " + message
     if report["drift"]:
@@ -567,9 +595,15 @@ def markdown(report):
         + report["acceptance"]
         + " / 전체 · "
         + ("충족" if report["completion"]["complete"] else "보류")
+        + (" · 기존 기준 적용 · 행동 검증 미확인" if receipt.get("legacy") else "")
+        + (" · 저장 근거와 이번 실행을 함께 판정" if receipt.get("executed") else " · 저장 자료 대조")
     )
     for key, row in report.get("assurance", {}).get("cases", {}).items():
-        yield f"- {key} · {row['case']} · {row['reason']} · 기준 {row['contract']}"
+        yield f"- {key} · {row['case']} · 저장 자료 대조 · {row['reason']} · 기준 {row['contract']}"
+        if receipt.get("mode") == "run":
+            actual = receipt["cases"].get(key)
+            label = actual["reason"] if actual else "확인하지 못함"
+            yield f"  - {key} · 이번 실행 · {label}"
     for k, w in report["work"].items():
         yield f"- {k} {w['status']} · {names(w['reasons'])}"
     for issue in report["errors"]:
@@ -648,7 +682,15 @@ def main():
             runner = load_module("live_checks")
             before = runner.inputs(args)
         doc, raw, (start, end) = read_record(args.record)
-        require(not args.require_assurance or "assurance" in doc, "행동 검증 계획 필요")
+        if args.require_assurance and "assurance" not in doc:
+            owners = sorted(k for k in doc["items"] if k.startswith(("G-", "R-")))
+            problem = dict(input_error="행동 검증 계획 필요", missingOwners=owners, recovery=PLAN_HELP)
+            if args.json:
+                print(json.dumps(problem, ensure_ascii=False))
+            else:
+                print("입력 오류 · 행동 검증 계획 필요 · " + ", ".join(owners), file=sys.stderr)
+                print(PLAN_HELP, file=sys.stderr)
+            return 2
         old, old_raw = (None, None)
         if args.previous:
             old, old_raw, _ = read_record(args.previous)

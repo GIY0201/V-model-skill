@@ -12,7 +12,7 @@ from manager import info, write
 
 HERE = Path(__file__).resolve().parent
 DIST = HERE.parent / "dist"
-VERSION = "1.5.4"
+VERSION = "1.5.5"
 PERMISSIONS = ["project-files", "local-progress"]
 
 

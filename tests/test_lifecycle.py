@@ -300,8 +300,8 @@ class Lifecycle(unittest.TestCase):
             self.assertIn("sync", data)
         self.command("disconnect")
         self.assertEqual(codex.read_bytes(), b"personal directives")
-        for name in expected:
-            self.assertNotIn("vmodel-skill:", (self.root / name).read_text())
+        for name in expected - {"AGENTS.md"}:
+            self.assertFalse((self.root / name).exists())
         self.command("connect", "--allow", ".git/config", ok=False)
         self.command("connect", "--allow", ".github/copilot-instructions.md", ok=False)
         self.command("connect", "--allow", ".env", ok=False)

@@ -120,6 +120,8 @@ def snapshot(path, facts=None, *, partial=False):
         diagram = dict(nodes={}, links={}, terms={}, warning=str(error))
     return dict(
         data,
+        behavior={k: {name: row[name] for name in ("status", "reason", "mode")}
+                  for k, row in report.get("assurance", {}).get("cases", {}).items()},
         diagram=diagram,
         project=doc["project"],
         rev=doc["rev"],

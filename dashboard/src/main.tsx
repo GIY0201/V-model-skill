@@ -77,6 +77,7 @@ function Tests({ids,full=false}:{ids:string[];full?:boolean}){
           {v.observed.method==='simulation'&&<Text weight="semibold">모의 시험 · 실물 작동은 별도 확인</Text>}
         </HStack>
         <Text>{desc(k)}</Text>
+        {p.behavior?.[k]&&<Text>행동 검증 · 저장 자료 대조 · {p.behavior[k].reason}</Text>}
         {full&&<Text color="secondary">대상 {v.target} · 기준 {v.basis} · 출처 {v.source||'기록 없음'} · {p.items[k].refs.join(', ')}</Text>}
         {v.reasons.map(r=><Text key={r}>{r}</Text>)}
         {v.blocks.map(key=>{
@@ -132,7 +133,8 @@ function Home(){
   return <VStack gap={5}>
     <Summary title="현황" body="설계에 기록된 목표와 검증을 보여 줍니다. 시험 집계만으로 작업 종료나 인수를 확정하지 않습니다."/>
     <VStack gap={2}>
-      <Heading level={2}>{p.completion.complete?'전체 조건 충족':'완료 보류'} · {p.acceptance}</Heading>
+      <Heading level={2}>{p.completion.complete?(p.verification?.legacy?'기존 기준 충족':'전체 조건 충족'):'완료 보류'} · {p.acceptance}</Heading>
+      <Text>{p.context.example?'예제 · ':''}{p.verification?.legacy?'행동 검증 미확인 · ':''}저장 자료 대조 · 이번에 실행한 시험 없음</Text>
       <Text>종료 작업 {Object.values(p.work).filter(w=>w.status==='종료').length} / {keys('M').length} · 미결 위험 {p.risks.length+p.unreviewedClosures.length}건</Text>
       <Text>{next?'다음 후보　'+next.id+' '+desc(next.id)+' · '+next.action+' '+next.tests.join(', ')+' · '+next.reason:p.conditions.find(c=>!c.resolved)?.release||p.completion.reasons.join(' · ')||'남은 후보 없음'}</Text>
       <Text color="secondary">실제 파일 대조　{live.status||'미연결 · 문서만 조회'} {live.checkedAt&&' · '+live.checkedAt+' · '+live.covered+'개 경로'} {live.pending?' · 미반영 '+live.pending+'건':''} {live.busy?' · 실행 확인 필요':''}</Text>

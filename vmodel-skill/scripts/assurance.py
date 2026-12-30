@@ -33,7 +33,8 @@ def policy(core, doc, facts):
     pending = {k for k in items if k.startswith(("R-", "G-"))}
     names = set()
     for key, spec in cases.items():
-        fields(spec, ("owner", "case", "steps", "forbid", "fault", "boundary"), key)
+        fields(spec, ("owner", "case", "steps", "forbid", "fault", "boundary", "exact"), key)
+        require(isinstance(spec.get("exact", False), bool), key + " exact는 true 또는 false 필요")
         require(
             "boundary" not in spec or known(spec["boundary"]), key + " 관측 위치 필요"
         )
@@ -74,7 +75,8 @@ def policy(core, doc, facts):
             key + " 대조 결함 정의 오류",
         )
         pending.discard(owner)
-    require(not pending, "행동 검증 누락 " + ", ".join(sorted(pending)))
+    require(not pending, "행동 검증 누락 " + ", ".join(sorted(pending)) +
+            " · 각 목적·요구에 연결된 필수 V를 assurance.cases에 추가하세요. references/assurance.md")
     require(cases, "행동 검증 없음")
     return result
 
@@ -157,6 +159,8 @@ def pair(core, key, spec, sample, row):
         if first[event] <= previous:
             return outcome("violation", "순서 위반 · " + event)
         previous = first[event]
+    if spec.get("exact") and events != spec["steps"]:
+        return outcome("violation", "예정한 사건 목록과 불일치 · 추가 또는 반복 동작 관측")
     ctrl = sample.get("control")
     if not ctrl:
         return outcome("missing", "결함 대조 누락")
@@ -178,7 +182,8 @@ def pair(core, key, spec, sample, row):
     # Crashes, timeouts or unrelated failures do not witness the specified fault.
     if spec["fault"] not in wrong or ctrl.get("detected") != spec["fault"]:
         return outcome("survived", "지정한 결함을 검출하지 못함 · " + spec["fault"])
-    return outcome("verified", "순서와 지정 결함 대조 확인")
+    message = "사건 목록·횟수와 지정 결함 대조 확인" if spec.get("exact") else "순서와 지정 결함 대조 확인"
+    return outcome("verified", message)
 
 
 def weakened(old, doc):
@@ -191,6 +196,8 @@ def weakened(old, doc):
         if (
             any(before[k] != after.get(k) for k in ("case", "owner", "fault"))
             or ("boundary" in before and before["boundary"] != after.get("boundary"))
+            or (before.get("exact") and
+                (not after.get("exact") or before["steps"] != after.get("steps")))
             or not set(before["forbid"]).issubset(after.get("forbid", []))
             or not all(event in remaining for event in before["steps"])
         ):

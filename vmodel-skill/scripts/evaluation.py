@@ -969,7 +969,8 @@ def evaluate(
                     original = active.get(refs[0], {}).get("entry", {})
             check = core.assurance.judge(core, doc, facts, k, want, expected_bindings.get(k),
                                          source, original.get("run"))
-            assurance["cases"][k] = check
+            # A new run is recorded separately and must never overwrite this comparison.
+            assurance["cases"][k] = dict(check, mode="replay")
             if check["status"] != "verified":
                 cause.append(check["reason"])
                 if status == "pass":

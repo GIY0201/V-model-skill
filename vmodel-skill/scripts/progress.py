@@ -332,6 +332,13 @@ def instructions(record, tools):
     }
 
 
+def guide_id(path):
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode) or not info.st_ino or info.st_nlink != 1:
+        return None
+    return [info.st_dev, info.st_ino, info.st_ctime_ns, info.st_mtime_ns]
+
+
 def guides(record, reader, cfg, enable):
     edits = []
     for name, section in cfg["guides"].items():
@@ -352,10 +359,20 @@ def guides(record, reader, cfg, enable):
                 continue
             separators[name] = "" if not data or data.endswith("\n") else "\n"
             new = data + separators[name] + section
-        edits.append((path, raw, new))
-    for path, raw, new in edits:
+        edits.append((name, path, raw, new))
+    created = cfg.setdefault("createdGuides", {})
+    for name, path, raw, new in edits:
         path.parent.mkdir(exist_ok=True)
+        # Old connections have no proof of creation. Preserve pre-existing empty
+        # files and replacements, even when the managed block is all they contain.
+        owned = created.get(name)
+        if not enable and not new and owned and guide_id(path) == owned:
+            reader.require(path.read_bytes() == raw and guide_id(path) == owned, "지침 파일 변경 · 정리 보류")
+            path.unlink()
+            continue
         replace(path, new.encode(), raw)
+        if enable and raw is None:
+            created[name] = guide_id(path)
 
 
 def ingest(doc, state, facts, core):
@@ -442,6 +459,65 @@ def ingest(doc, state, facts, core):
                         "정정 대상 불일치")
             core.adopt(doc, k, result, criteria, supersedes)
     return added
+
+
+def patch_json(source, updated):
+    """Keep spelling and whitespace of unchanged JSON spans in a sync.
+
+    Sync changes object members and appends to history. Walk only changed
+    containers using the standard decoder for keys and value boundaries.
+    """
+    decoder = json.JSONDecoder()
+    def skip(pos):
+        while pos < len(source) and source[pos] in " \n\t\r":
+            pos += 1
+        return pos
+
+    def encode(value):
+        return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ": "))
+
+    def render(start, end, before, after):
+        if before == after and encode(before) == encode(after):
+            return source[start:end]
+        if isinstance(before, dict) and isinstance(after, dict) and before.keys() <= after.keys():
+            keys = list(before)
+            extras = [encode(k) + ": " + encode(v) for k, v in after.items() if k not in before]
+        elif isinstance(before, list) and isinstance(after, list) and len(before) <= len(after):
+            keys = range(len(before))
+            extras = [encode(v) for v in after[len(before):]]
+        else:
+            return encode(after)
+        cursor = start + 1
+        first = skip(cursor)
+        pieces = []
+        for i, k in enumerate(keys):
+            pos = skip(cursor)
+            if i:
+                if source[pos] != ",":
+                    raise ValueError("동기화 구분자 확인 필요")
+                pos = skip(pos + 1)
+            if isinstance(before, dict):
+                key, pos = decoder.raw_decode(source, pos)
+                pos = skip(pos)
+                if key != k or source[pos] != ":":
+                    raise ValueError("동기화 키 확인 필요")
+                pos = skip(pos + 1)
+            _, next_pos = decoder.raw_decode(source, pos)
+            pieces.extend((source[cursor:pos], render(pos, next_pos, before[k], after[k])))
+            cursor = next_pos
+        if extras:
+            gap = source[start + 1:first]
+            if not keys:
+                gap = ""
+            pieces.append(("," + gap if keys else "") + ("," + gap).join(extras))
+        return source[start:start + 1] + "".join(pieces) + source[cursor:end]
+
+    pos = skip(0)
+    original, end = decoder.raw_decode(source, pos)
+    result = source[:pos] + render(pos, end, original, updated) + source[end:]
+    if json.dumps(json.loads(result), sort_keys=True) != json.dumps(updated, sort_keys=True):
+        raise ValueError("동기화 결과 불일치 · 원본 유지")
+    return result
 
 
 def sync(record, raw, doc, state, cfg, base, core):
@@ -531,12 +607,11 @@ def sync(record, raw, doc, state, cfg, base, core):
             )
         )
         updated = raw
-        ending = "\r\n" if "\r\n" in raw else "\n"
         for pattern, value in ((core.FENCE, doc), (reader.STATE, state)):
             match = pattern.search(updated)
             if not match:
                 continue
-            payload = (json.dumps(value, ensure_ascii=False, indent=2) + "\n").replace("\n", ending)
+            payload = patch_json(match[1], value)
             updated = updated[: match.start(1)] + payload + updated[match.end(1) :]
         data = (b"\xef\xbb\xbf" if original.startswith(b"\xef\xbb\xbf") else b"") + updated.encode()
         draft = base / "unapplied.md"

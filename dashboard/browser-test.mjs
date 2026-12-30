@@ -13,7 +13,7 @@ const dir=mkdtempSync(join(tmpdir(),'vmodel test '))
 const errors=[]
 let browser
 try {
-  browser=await chromium.launch({headless:true})
+  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE || undefined})
   const page=await browser.newPage({viewport:{width:1350,height:950},deviceScaleFactor:.75})
   page.setDefaultTimeout(4000)
   page.on('pageerror',e=>errors.push(e.message))
@@ -216,6 +216,15 @@ try {
   await page.getByRole('heading',{name:'검증 근거',exact:true}).waitFor()
   assert.match(await body(),/선택한 범위 · 1건[\s\S]+V-missing[\s\S]+운영 책임자/)
   await check('5-of-6')
+  const lesson=join(dir,'lesson.html')
+  render('vmodel-skill/examples/lesson.ko.md',lesson,['--facts','vmodel-skill/examples/lesson.facts.json'])
+  await page.goto(pathToFileURL(lesson).href+'#home')
+  await page.locator('h1').waitFor()
+  assert.match(await body(),/예제 · 저장 자료 대조 · 이번에 실행한 시험 없음/)
+  assert.match(await body(),/전체 조건 충족/)
+  await navigate('checks','검증 근거')
+  assert.equal((await body()).split('행동 검증 · 저장 자료 대조 · 사건 목록·횟수와 지정 결함 대조 확인').length-1,2)
+  await check('lesson-replay')
   for(const kind of ['cafe-change','simulation']){
     const fixture=kind==='cafe-change'?'replacement()':'Example("irrigation")'
     const script='from test_preflight import replacement,Example; from pathlib import Path; import sys; a='+fixture+'\n'+

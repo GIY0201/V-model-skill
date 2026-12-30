@@ -3,6 +3,15 @@
 
 [GitHub Releases](https://github.com/GIY0201/V-model-skill/releases) · [변경 이력](https://github.com/GIY0201/V-model-skill/commits/main/) · [기여자](https://github.com/GIY0201/V-model-skill/graphs/contributors)
 
+## v1.5.5 검증과 업데이트
+
+관리형은 기존 관리 형식 4와 권한을 유지한다. 수업 예제의 저장 자료를 포함하고 실행기와 예제 어댑터는 전체판에만 넣는다. 관리형 진입점과 전체판 진입점은 같은 버전을 사용한다. [확인 절차](README.updates.md)를 참고한다.
+
+1. 1.5.4 때와 같이 1.4.0·1.5.1의 설치 ZIP과 1.4.0의 SHA256SUMS를 dist에 준비한다. 이전 버전은 바꾸지 않는다.
+2. 배포 원본에서 `python3 -B validation/v1.5.5/build_local.py`를 실행한다. 설치 ZIP 2개와 wheel, sdist의 파일을 원본과 대조한다. 설치 ZIP의 지문은 `validation/v1.5.5/launcher_probe.py`의 EXPECTED와 같아야 한다.
+3. `python3 -B updater/build.py`와 1.5.3 절의 업데이트 도구 시험을 실행한다. 관리형 ZIP과 전체판 ZIP, 소스 ZIP, wheel, sdist를 dist/release-v1.5.5에 추가해 1.5.4 절의 전환 시험을 실행한다.
+4. release/v1.5.5와 동일 커밋에서 플랫폼 검사와 자산 검증을 진행한다. SHA256SUMS에 파일 8개를 기록한다. GitHub 초안에서 재다운로드한 파일과 비교한 뒤 공개한다. 공개된 태그에서 publish.yml에 wheel과 sdist의 지문을 전달한다. 공개 파일과 새 환경 설치를 다시 확인한다.
+
 ## v1.5.4 자동 업데이트
 
 1.5.1·1.5.2에 등록된 관리 형식 4와 기존 권한을 유지한다. 자동 업데이트판 ZIP에는 `scripts/managed-v4.txt`가 있고 `scripts/live_checks.py`가 없다. 전체판 ZIP과 wheel, sdist에는 실행 모듈이 있고 관리형 표시가 없다. [설치별 동작](README.updates.md)을 확인한다.

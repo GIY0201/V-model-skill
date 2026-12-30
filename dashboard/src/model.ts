@@ -19,6 +19,8 @@ type DiagramText={
 }
 export type Project={project:string;rev:string;target:string;env:string;items:Record<string,Entry>;
   diagram:DiagramText
+  verification?:{mode:string;executed:boolean;legacy?:boolean}
+  behavior?:Record<string,{status:string;reason:string;mode:string}>
   groups:Record<string,{name:string;children:string[]}>;links:Signal[];features:Feature[]
   conditions:Issue[];diagnostics:string[];risks:string[];acceptance:string
   unreviewedClosures:string[];reviewCandidates:string[];drift:Record<string,string[]>

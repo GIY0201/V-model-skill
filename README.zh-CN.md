@@ -6,13 +6,15 @@
 
 **说出你想实现的目标。AI 会先和你确认关键决策，再把开发顺序和每一步的验证方法写进同一份 `design.md`。**
 
-[快速开始](#快速开始) · [安装](#安装) · [设计示例](examples/handover.zh-CN.md) · [检查工具](#验证)　|　[v1.5.4](https://github.com/GIY0201/V-model-skill/releases/tag/v1.5.4) · [MPL-2.0](LICENSE)
+[快速开始](#快速开始) · [安装](#安装) · [设计示例](examples/handover.zh-CN.md) · [检查工具](#验证)　|　[v1.5.5](https://github.com/GIY0201/V-model-skill/releases/tag/v1.5.5) · [MPL-2.0](LICENSE)
 
 同一个技能既能用于开发独立应用，也能用于设计由传感器、固件和软件组成的系统。无需安装 GitHub Spec Kit，在普通对话中就能开始。
 
 **安装后调用**　在 Codex 中输入 `$vmodel-skill`，在 Claude Code 中输入 `/vmodel-skill`，然后写下你的目标。
 
-**v1.5.4**　已开启自动更新的 1.5.1 和 1.5.2 会在下次定时检查时更新。自动更新版保留没有行为验证计划的旧记录的判定及退出码，并提示行为尚未验证。报告完成前请使用 `--require-assurance`。完整版 ZIP 和 Python 包支持 `--run`，最终检查默认要求行为验证。 [验证说明](vmodel-skill/references/assurance.md) · [自动更新](README.updates.md)
+[韩文示例](vmodel-skill/examples/lesson.ko.md)展示如何区分新测试和已保存的记录。设置 `"exact": true` 可检测额外和重复的操作。
+
+**v1.5.5**　已开启自动更新的 1.5.1、1.5.2 和 1.5.4 会在下次定时检查时更新。自动更新版保留没有行为验证计划的旧记录的判定及退出码，并提示行为尚未验证。报告完成前请使用 `--require-assurance`。完整版 ZIP 和 Python 包支持 `--run`，最终检查默认要求行为验证。 [验证说明](vmodel-skill/references/assurance.md) · [自动更新](README.updates.md)
 
 **在授权范围内连续执行**　委托完整实现后，AI 会逐步验证，在已授权的范围内继续修复和复测。每次汇报进度后无需重新授权。到达指定的确认节点时会停下等待。如果只暂缓某项验收，其他独立工作仍可继续。[执行示例（韩语）](vmodel-skill/references/execution-modes.md)
 
@@ -22,12 +24,12 @@
 
 **v1.4.0**　使用韩语仪表板查看架构、运行流程和验证依据。为项目[启用自动记录](vmodel-skill/references/progress.md)后，可将工作交接给另一个 AI。
 
-[自动更新版 ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.4/vmodel-skill-v1.5.4.zip) · [完整版 ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.4/vmodel-skill-full-v1.5.4.zip) · [PyPI](https://pypi.org/project/vmodel-skill/1.5.4/) · [Python wheel](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.4/vmodel_skill-1.5.4-py3-none-any.whl)
+[自动更新版 ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.5/vmodel-skill-v1.5.5.zip) · [完整版 ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.5/vmodel-skill-full-v1.5.5.zip) · [PyPI](https://pypi.org/project/vmodel-skill/1.5.5/) · [Python wheel](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.5/vmodel_skill-1.5.5-py3-none-any.whl)
 
 Python 包为可选项。在全新的虚拟环境中从 PyPI 安装，使用 `vmodel-skill path` 查看技能位置。注册到 AI 工具和连接项目需要分别操作。
 
 ```sh
-python -m pip install vmodel-skill==1.5.4
+python -m pip install vmodel-skill==1.5.5
 vmodel-skill path
 ```
 
@@ -85,13 +87,13 @@ vmodel-skill dashboard "SKILL_PATH/examples/locker.ko.md" -o locker.html
 
 ## 安装
 
-**可选的自动更新**　下载[更新工具](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.4/skill-updater.pyz)，在下载目录中使用 Python 3.9 或更高版本运行一次 `python3 -I skill-updater.pyz enable`，安装或注册用户级副本，每天检查兼容的稳定版本。Windows 请使用 `py -3`。项目内的副本保持不变。[迁移与回退（韩文）](README.updates.md)
+**可选的自动更新**　下载[更新工具](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.5/skill-updater.pyz)，在下载目录中使用 Python 3.9 或更高版本运行一次 `python3 -I skill-updater.pyz enable`，安装或注册用户级副本，每天检查兼容的稳定版本。Windows 请使用 `py -3`。项目内的副本保持不变。[迁移与回退（韩文）](README.updates.md)
 
 **普通对话**只需按照[快速开始](#快速开始)操作，无需 Python。换到新对话时，请同时提供技能说明和最新的设计记录。
 
 **编程助手**可以在项目内安装。
 
-1. 下载并解压安装包 [vmodel-skill-v1.5.4.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.4/vmodel-skill-v1.5.4.zip)。如需示例和测试，请下载[此版本的源代码](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.5.4.zip)。
+1. 下载并解压安装包 [vmodel-skill-v1.5.5.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.5/vmodel-skill-v1.5.5.zip)。如需示例和测试，请下载[此版本的源代码](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.5.5.zip)。
 2. 将整个 `vmodel-skill/` 文件夹复制到下列一个位置。
 
 **从旧版本升级**　备份本地修改，将旧的技能文件夹或链接移出项目级和用户级技能目录。仅安装新 ZIP 中的 `vmodel-skill/`，然后开启新会话。已有的 `design.md` 可继续使用。

@@ -6,13 +6,15 @@
 
 **実現したいことを伝えると、AI が重要な判断を一緒に整理し、実装の順序と各段階の確かめ方を 1 つの `design.md` にまとめます。**
 
-[使い始める](#使い始める) · [インストール](#インストール) · [設計例](examples/handover.ja.md) · [チェックツール](#検証)　|　[v1.5.4](https://github.com/GIY0201/V-model-skill/releases/tag/v1.5.4) · [MPL-2.0](LICENSE)
+[使い始める](#使い始める) · [インストール](#インストール) · [設計例](examples/handover.ja.md) · [チェックツール](#検証)　|　[v1.5.5](https://github.com/GIY0201/V-model-skill/releases/tag/v1.5.5) · [MPL-2.0](LICENSE)
 
 アプリ単体でも、センサー・ファームウェア・ソフトウェアを組み合わせたシステムでも、同じスキルを使えます。GitHub Spec Kit をインストールせずに、普段のチャットで始められます。
 
 **インストール後の呼び出し方**　Codex では `$vmodel-skill`、Claude Code では `/vmodel-skill` に続けて目標を入力します。
 
-**v1.5.4**　自動更新を登録済みの 1.5.1 と 1.5.2 は次の定期確認で更新されます。自動更新版は動作検証計画のない記録の従来の判定と終了コードを維持し、動作未確認と表示します。完了報告前に `--require-assurance` で確認してください。完全版 ZIP と Python パッケージでは `--run` が使え、最終確認時に動作検証が必須です。 [検証手順](vmodel-skill/references/assurance.md) · [自動更新](README.updates.md)
+[韓国語の実例](vmodel-skill/examples/lesson.ko.md)で新しい試験と保存記録の照合を区別します。`"exact": true` を指定すると、余分な動作や重複も検出します。
+
+**v1.5.5**　自動更新を登録済みの 1.5.1、1.5.2、1.5.4 は次の定期確認で更新されます。自動更新版は動作検証計画のない記録の従来の判定と終了コードを維持し、動作未確認と表示します。完了報告前に `--require-assurance` で確認してください。完全版 ZIP と Python パッケージでは `--run` が使え、最終確認時に動作検証が必須です。 [検証手順](vmodel-skill/references/assurance.md) · [自動更新](README.updates.md)
 
 **承認された範囲での継続実行**　全体の実装を依頼すると、各段階で検証し、承認済みの範囲で修正と再テストを続けます。進捗報告のたびに再承認を求めず、指定した確認地点で停止します。特定の受け入れ判断だけを保留した場合は、独立した作業を続けます。[進め方の例（韓国語）](vmodel-skill/references/execution-modes.md)
 
@@ -22,12 +24,12 @@
 
 **v1.4.0**　韓国語のダッシュボードで構成図、動作の流れ、検証の根拠を確認できます。プロジェクトごとに[自動記録を設定](vmodel-skill/references/progress.md)すると、別の AI に作業を引き継げます。
 
-[自動更新版 ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.4/vmodel-skill-v1.5.4.zip) · [完全版 ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.4/vmodel-skill-full-v1.5.4.zip) · [PyPI](https://pypi.org/project/vmodel-skill/1.5.4/) · [Python wheel](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.4/vmodel_skill-1.5.4-py3-none-any.whl)
+[自動更新版 ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.5/vmodel-skill-v1.5.5.zip) · [完全版 ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.5/vmodel-skill-full-v1.5.5.zip) · [PyPI](https://pypi.org/project/vmodel-skill/1.5.5/) · [Python wheel](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.5/vmodel_skill-1.5.5-py3-none-any.whl)
 
 Python パッケージは任意です。新しい仮想環境で PyPI からインストールし、`vmodel-skill path` で場所を確認します。AI ツールの登録とプロジェクトの接続は別に行います。
 
 ```sh
-python -m pip install vmodel-skill==1.5.4
+python -m pip install vmodel-skill==1.5.5
 vmodel-skill path
 ```
 
@@ -87,13 +89,13 @@ locker.html で **동작 흐름 → 문 열림 확인 → 응답 유실**（動�
 
 ## インストール
 
-**自動更新（任意）**　Python 3.9 以上で [更新ツール](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.4/skill-updater.pyz)をダウンロードし、保存先で `python3 -I skill-updater.pyz enable` を一度実行すると、ユーザー用のスキルをインストールまたは登録し、互換性のある安定版を毎日確認します。Windows では `py -3` を使います。プロジェクト用のコピーは変更しません。[移行と復元（韓国語）](README.updates.md)
+**自動更新（任意）**　Python 3.9 以上で [更新ツール](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.5/skill-updater.pyz)をダウンロードし、保存先で `python3 -I skill-updater.pyz enable` を一度実行すると、ユーザー用のスキルをインストールまたは登録し、互換性のある安定版を毎日確認します。Windows では `py -3` を使います。プロジェクト用のコピーは変更しません。[移行と復元（韓国語）](README.updates.md)
 
 **通常のチャット**では[使い始める](#使い始める)の手順だけで十分です。Python は不要です。新しいチャットで再開するときは、指示書と最新の設計記録を渡します。
 
 **コーディングエージェント**ではプロジェクト内に配置します。
 
-1. インストール用の [vmodel-skill-v1.5.4.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.4/vmodel-skill-v1.5.4.zip) をダウンロードして展開します。サンプルとテストも必要な場合は、[このバージョンのソースコード](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.5.4.zip)を入手してください。
+1. インストール用の [vmodel-skill-v1.5.5.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.5/vmodel-skill-v1.5.5.zip) をダウンロードして展開します。サンプルとテストも必要な場合は、[このバージョンのソースコード](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.5.5.zip)を入手してください。
 2. `vmodel-skill/` フォルダー全体を次のいずれかの場所にコピーします。
 
 **旧バージョンからの更新**　ローカルの変更をバックアップし、プロジェクトとユーザーのスキル検索先から旧フォルダーまたはリンクを移動してください。新しい ZIP の `vmodel-skill/` だけをインストールし、新しいセッションを開きます。既存の `design.md` は引き続き使えます。

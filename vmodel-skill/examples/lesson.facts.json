@@ -1,0 +1,167 @@
+{
+  "project": "example-lesson",
+  "target": "205b8ca1f8316df1fe057afe50c988e034fe9cbafe6e4ab27d68637a4f8b9a3d",
+  "outputs": {
+    "M-show/program": "205b8ca1f8316df1fe057afe50c988e034fe9cbafe6e4ab27d68637a4f8b9a3d"
+  },
+  "example": true,
+  "reviewed": true,
+  "rules": {
+    "V-order": {
+      "project": "example-lesson",
+      "verification": "V-order",
+      "basis": "r1",
+      "level": "use",
+      "allowedMethods": [
+        "use"
+      ],
+      "expected": "본문이 있으면 설명과 질문이 차례로 한 번씩 보인다."
+    },
+    "V-empty": {
+      "project": "example-lesson",
+      "verification": "V-empty",
+      "basis": "r1",
+      "level": "system",
+      "allowedMethods": [
+        "software"
+      ],
+      "expected": "빈 본문이면 안내만 한 번 보이고 질문은 없다."
+    }
+  },
+  "records": {
+    "E-code": {
+      "entry": {
+        "kind": "artifact",
+        "at": "2026-12-30T19:28:34+00:00",
+        "source": "lesson.py",
+        "by": "example-owner",
+        "task": "M-show",
+        "output": "program",
+        "identity": "205b8ca1f8316df1fe057afe50c988e034fe9cbafe6e4ab27d68637a4f8b9a3d",
+        "target": "205b8ca1f8316df1fe057afe50c988e034fe9cbafe6e4ab27d68637a4f8b9a3d"
+      },
+      "authorized": true
+    },
+    "E-scope": {
+      "entry": {
+        "kind": "scope",
+        "at": "2026-12-30T19:28:34+00:00",
+        "source": "example-scope",
+        "by": "example-owner",
+        "rev": "r1",
+        "acceptance": "required",
+        "acceptor": "example-owner"
+      },
+      "authorized": true,
+      "scopeDigest": "9ef71479f83aebf45ba3080ab45f9c5ff1c9bcef958c629a3c5bb679ec0a663e"
+    },
+    "E-V-order": {
+      "entry": {
+        "kind": "observation",
+        "at": "2026-12-30T19:28:34+00:00",
+        "source": "lesson.raw.jsonl#V-order",
+        "by": "example-owner",
+        "method": "use",
+        "summary": "설명: 1기압에서 순수한 물은 섭씨 0도에서 업니다. / 질문: 물이 어는 온도는?",
+        "refs": [
+          "V-order"
+        ],
+        "target": "205b8ca1f8316df1fe057afe50c988e034fe9cbafe6e4ab27d68637a4f8b9a3d",
+        "env": "console",
+        "basis": "r1"
+      },
+      "authorized": true,
+      "samples": {
+        "V-order": {
+          "definition": "6918ff856c931b69a56151e78c83f5937b58f29feb592e1b709b671f2776e265",
+          "status": "pass"
+        }
+      },
+      "bindings": {
+        "V-order": "3ac97533d23e450694c8be78a18049d89719d0c029623e91a08fbecc41303009"
+      }
+    },
+    "E-V-empty": {
+      "entry": {
+        "kind": "observation",
+        "at": "2026-12-30T19:28:34+00:00",
+        "source": "lesson.raw.jsonl#V-empty",
+        "by": "example-owner",
+        "method": "software",
+        "summary": "본문이 없습니다.",
+        "refs": [
+          "V-empty"
+        ],
+        "target": "205b8ca1f8316df1fe057afe50c988e034fe9cbafe6e4ab27d68637a4f8b9a3d",
+        "env": "console",
+        "basis": "r1"
+      },
+      "authorized": true,
+      "samples": {
+        "V-empty": {
+          "definition": "2d9ebb943565bdffc578ef215c709ede5bc8ef4e1cab1391df276a17e9e31539",
+          "status": "pass"
+        }
+      },
+      "bindings": {
+        "V-empty": "3ac97533d23e450694c8be78a18049d89719d0c029623e91a08fbecc41303009"
+      }
+    },
+    "E-accept": {
+      "entry": {
+        "kind": "acceptance",
+        "at": "2026-12-30T19:28:34+00:00",
+        "source": "example-only",
+        "by": "example-owner",
+        "scope": "E-scope",
+        "outcome": "accepted",
+        "target": "205b8ca1f8316df1fe057afe50c988e034fe9cbafe6e4ab27d68637a4f8b9a3d"
+      },
+      "authorized": true,
+      "configuration": "30d953558a49d6df7811c89c016208ea82fc0ffaff20e846efd152fb6b897df8"
+    }
+  },
+  "checks": {
+    "V-order": {
+      "source": "E-V-order",
+      "run": "demo/V-order",
+      "contract": "249da8b78898d8ff34a7e5705c2b7747298a5cf2c95b9414465b1f6f2b469fd2",
+      "boundary": "console",
+      "events": [
+        "explanation",
+        "question"
+      ],
+      "control": {
+        "run": "demo/fault-V-order",
+        "contract": "249da8b78898d8ff34a7e5705c2b7747298a5cf2c95b9414465b1f6f2b469fd2",
+        "change": "질문과 설명 순서 교환",
+        "events": [
+          "earlyQuiz",
+          "question",
+          "explanation"
+        ],
+        "detected": "earlyQuiz"
+      }
+    },
+    "V-empty": {
+      "source": "E-V-empty",
+      "run": "demo/V-empty",
+      "contract": "d5da7a0b717a8dc44a233e08c4fdcdf5f2f71c825973e7f774f61d08b8342d37",
+      "boundary": "console",
+      "events": [
+        "noBody"
+      ],
+      "control": {
+        "run": "demo/fault-V-empty",
+        "contract": "d5da7a0b717a8dc44a233e08c4fdcdf5f2f71c825973e7f774f61d08b8342d37",
+        "change": "빈 본문에서 종료하는 조건 제거",
+        "events": [
+          "noBody",
+          "emptyQuiz",
+          "question"
+        ],
+        "detected": "emptyQuiz"
+      }
+    }
+  }
+}

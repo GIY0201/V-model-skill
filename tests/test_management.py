@@ -324,7 +324,7 @@ class Contract(unittest.TestCase):
         run("acknowledge", "--digest", hashlib.sha256(path.read_bytes()).hexdigest())
         run("sync")
         run("disconnect")
-        self.assertNotIn("vmodel-skill:begin", (root / "AGENTS.md").read_text())
+        self.assertFalse((root / "AGENTS.md").exists())
         run("signal", *args, ok=False)
 
 
