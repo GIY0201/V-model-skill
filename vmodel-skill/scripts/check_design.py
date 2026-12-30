@@ -40,6 +40,8 @@ def load_module(name):
     return module
 
 
+# Only the managed ZIP carries this marker. A damaged full install must fail closed.
+MANAGED = Path(__file__).resolve().with_name("managed-v4.txt").is_file()
 reader = load_module("records")
 require, string, known = reader.require, reader.string, reader.known
 fields, unique = reader.fields, reader.unique
@@ -526,7 +528,12 @@ def compare(
     review = assurance.weakened(old, doc)
     result["verification"] = dict(mode="replay", executed=False, reviewRequired=review)
     if "assurance" not in doc:
-        assurance.block(result, "행동 검증 계획 필요", final or completion)
+        if MANAGED and not Path(__file__).resolve().with_name("live_checks.py").exists():
+            # Keep the original result of old pipelines distinct from behavior verification.
+            result["verification"]["legacy"] = True
+            result["diagnostics"].append("기존 기준 판정 · 행동 검증 미확인 · --require-assurance로 별도 확인")
+        else:
+            assurance.block(result, "행동 검증 계획 필요", final or completion)
     if review:
         assurance.block(result, "이전 검증 조건 변경 검토 필요 · " + ", ".join(review), final or completion)
     return result
@@ -635,6 +642,7 @@ def main():
     args = parser.parse_args()
     try:
         if args.run is not None or args.watch or args.run_dir:
+            require(not MANAGED, "자동 업데이트판에서는 --run을 제공하지 않습니다. 별도 전체판으로 실행하세요.")
             require(args.run and args.run_dir and args.watch and args.facts and (args.final or args.completion)
                     and not (args.save_as or args.forecast), "--run은 --run-dir, --watch, --facts, --final 또는 --completion과 사용")
             runner = load_module("live_checks")

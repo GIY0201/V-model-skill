@@ -148,6 +148,35 @@ class Updater(unittest.TestCase):
         self.assertEqual(upgraded["backup"], "1.4.0")
         self.assertTrue(self.m.backup(self.m.entries[name]["backup"]["id"]).is_dir())
 
+    def test_scheduled_update_from_enrolled_151_uses_real_candidate(self):
+        name = packages.VMODEL
+        with zipfile.ZipFile(ROOT / "dist/vmodel-skill-v1.5.1.zip") as z:
+            z.extractall(self.m.skills)
+        self.assertEqual(self.enroll()[0]["version"], "1.5.1")
+        meta, payload, _ = updater.bootstrap(self.program, None)
+        prior = self.m.entries[name]["meta"]
+        self.assertEqual(meta["compatibility"], prior["compatibility"])
+        self.assertLessEqual(set(meta["permissions"]), set(prior["permissions"]))
+        with zipfile.ZipFile(self.program) as z:
+            bodies = [z.read("vmodel.json"), z.read("vmodel.zip")]
+        url = "https://api.github.com/repos/" + meta["repo"] + "/releases"
+        release = dict(
+            url=url + "/101", id=101, tag_name="v" + meta["version"],
+            immutable=True, prerelease=False, draft=False,
+            assets=[
+                dict(name=packages.filename(meta) + ext, state="uploaded", id=i, size=len(raw),
+                     digest="sha256:" + packages.digest(raw))
+                for i, (ext, raw) in enumerate(zip((".update.json", ".zip"), bodies), 1)
+            ],
+        )
+        with self.m.session(), patch("packages.fetch", side_effect=[json.dumps(release).encode(), *bodies]) as fetch:
+            after = self.m.update(name, "daily")
+            self.assertEqual(after["version"], meta["version"], after)
+            self.assertEqual(after["backup"], "1.5.1")
+            packages.unchanged(self.m.skills / name, packages.fingerprints(payload))
+            self.assertEqual(self.m.update(name, "daily"), after)
+            self.assertEqual(fetch.call_count, 3)
+
     def test_unregistered_151_upgrade_and_rollback(self):
         name = packages.VMODEL
         target = self.m.skills / name
@@ -231,7 +260,7 @@ class Updater(unittest.TestCase):
     def test_compatible_release_updates_install_but_symlink_install_path_is_rejected(self):
         self.enroll()
         name = next(iter(self.m.entries))
-        new_meta = dict(self.m.entries[name]["meta"], version="1.5.4", sha256="b" * 64)
+        new_meta = dict(self.m.entries[name]["meta"], version="1.5.5", sha256="b" * 64)
         new_files = {"SKILL.md": b"synthetic compatible update"}
         with patch("packages.latest", return_value=(new_meta, new_files)):
             result = self.m.update(name, "run")
@@ -449,7 +478,7 @@ class Updater(unittest.TestCase):
             patch("manager.unchanged", side_effect=verify),
             patch(
                 "packages.latest",
-                return_value=(dict(prior["meta"], version="1.5.4"), {"SKILL.md": b"candidate"}),
+                return_value=(dict(prior["meta"], version="1.5.5"), {"SKILL.md": b"candidate"}),
             ),
         ):
             failed = self.m.update(name, "run")
@@ -459,13 +488,13 @@ class Updater(unittest.TestCase):
 
     def test_downgrade_and_prerelease_do_not_request_assets(self):
         meta, _, _ = updater.bootstrap(self.program, None)
-        for tag in ("v1.4.0", "v1.5.0", "v1.5.1", "v1.5.2", "v1.5.3", "v1.5.4rc1", "v2.0.0", "v1.5.4"):
-            release = dict(draft=False, prerelease=tag == "v1.5.4", tag_name=tag)
+        for tag in ("v1.4.0", "v1.5.0", "v1.5.1", "v1.5.2", "v1.5.3", "v1.5.4", "v1.5.5rc1", "v2.0.0", "v1.5.5"):
+            release = dict(draft=False, prerelease=tag == "v1.5.5", tag_name=tag)
             with (
                 self.subTest(tag=tag),
                 patch("packages.fetch", return_value=json.dumps(release).encode()) as fetch,
             ):
-                if tag in ("v1.4.0", "v1.5.0", "v1.5.1", "v1.5.2", "v1.5.3"):
+                if tag in ("v1.4.0", "v1.5.0", "v1.5.1", "v1.5.2", "v1.5.3", "v1.5.4"):
                     self.assertIsNone(packages.latest(meta))
                 else:
                     with self.assertRaises(packages.Hold):

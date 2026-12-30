@@ -3,6 +3,18 @@
 
 [GitHub Releases](https://github.com/GIY0201/V-model-skill/releases) · [변경 이력](https://github.com/GIY0201/V-model-skill/commits/main/) · [기여자](https://github.com/GIY0201/V-model-skill/graphs/contributors)
 
+## v1.5.4 자동 업데이트
+
+1.5.1·1.5.2에 등록된 관리 형식 4와 기존 권한을 유지한다. 자동 업데이트판 ZIP에는 `scripts/managed-v4.txt`가 있고 `scripts/live_checks.py`가 없다. 전체판 ZIP과 wheel, sdist에는 실행 모듈이 있고 관리형 표시가 없다. [설치별 동작](README.updates.md)을 확인한다.
+
+아래 1.5.3의 빌드 절차에서 빌드 도구와 설치 ZIP의 버전을 1.5.4로 바꾸고 이전 두 ZIP은 그대로 사용한다. 설치 ZIP도 dist/release-v1.5.4에 복사한다. 전체판 ZIP을 추가해 파일 8개의 SHA256SUMS를 만든다. [기존 업데이트 도구](https://github.com/GIY0201/V-model-skill/releases/tag/v1.5.1)의 지문을 확인한 뒤 아래 시험으로 자동 설치와 복원을 점검한다. 이전 릴리스의 도구 자체를 실행하므로 신뢰하는 원본만 사용한다.
+
+```sh
+python3 -IB validation/skill-updater/transition.py /path/to/previous/skill-updater.pyz dist/release-v1.5.4
+```
+
+기존 등록 도구로 핀, 로컬 수정, `check`, `daily`, 같은 날 중복 확인, 백업 및 복원을 점검한다. 실제 예약이나 사용자 폴더는 바꾸지 않는다. 공개 전에 자동 업데이트 ZIP과 이전 도구의 호환성을 확인한다. GitHub의 세 운영체제별 실행 검사는 별도로 기록하고 대기 중인 검사를 통과로 집계하지 않는다. 태그에서 두 Python 패키지 지문을 대조한 뒤 게시한다.
+
 ## v1.5.3 설치와 호환성
 
 [설치 ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.3/vmodel-skill-v1.5.3.zip)과 [PyPI 패키지](https://pypi.org/project/vmodel-skill/1.5.3/)는 같은 스킬을 담는다. 1.5.2는 로컬에서만 시험했다. 1.5.3에서 완료 판정에 [행동 검증 계획과 근거](vmodel-skill/references/assurance.md)가 추가됐다. 기존 기록은 그대로 열 수 있다. 이전 자동 업데이트 사용자는 [전환 절차](README.updates.md)를 확인한다.

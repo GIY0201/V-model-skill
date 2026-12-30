@@ -7,11 +7,12 @@ import zipfile
 from pathlib import Path
 
 import packages
+from distribution import managed
 from manager import info, write
 
 HERE = Path(__file__).resolve().parent
 DIST = HERE.parent / "dist"
-VERSION = "1.5.3"
+VERSION = "1.5.4"
 PERMISSIONS = ["project-files", "local-progress"]
 
 
@@ -39,10 +40,15 @@ def describe(archive, name, repo, version, compatibility, permissions):
 def build(destination):
     name = "vmodel-skill-v" + VERSION + ".zip"
     archive = DIST / name
-    meta, files = describe(archive, packages.VMODEL, packages.REPO, VERSION, "vmodel-managed-4-assurance", PERMISSIONS + ["local-test-command"])
+    meta, files = describe(archive, packages.VMODEL, packages.REPO, VERSION, "vmodel-managed-4", PERMISSIONS)
     report = packages.parse((HERE.parent / "validation" / ("v" + VERSION) / "build.json").read_bytes())
     packages.require(report["archives"][name] == meta["sha256"], "검증한 ZIP과 다름")
-    packages.unchanged(HERE.parent / packages.VMODEL, packages.fingerprints(files))
+    root = HERE.parent / packages.VMODEL
+    prefix = packages.VMODEL + "/"
+    expected = {k[len(prefix):]: v for k, v in report["skill"].items()}
+    packages.unchanged(root, expected)
+    source = {k: (root / k).read_bytes() for k in expected}
+    packages.require(files == managed(source), "자동 업데이트 파일 차이")
     old = DIST / "vmodel-skill-v1.4.0.zip"
     prior = info(*describe(old, packages.VMODEL, packages.REPO, "1.4.0", "vmodel-managed-3", PERMISSIONS))
     packages.require(

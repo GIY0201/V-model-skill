@@ -3,11 +3,15 @@
 
 한 번 등록하면 공용 도구가 매일 새 정식 버전을 확인합니다. **등록한 사용자 폴더** `~/.agents/skills/<스킬 이름>`만 관리합니다. 프로젝트별 설치본, 기존 링크, 설계 기록, pip 패키지는 건드리지 않습니다.
 
-> 1.5.3에서는 완료 판정에 행동 검증 계획이 필요합니다. 기존 1.5.1과 로컬 1.5.2의 자동 교체는 보류됩니다. 전환하려면 아래 새 도구의 지문을 대조한 뒤 등록된 환경에서 `python3 -I skill-updater.pyz enable --upgrade`를 한 번 실행하세요. 기존 설계 기록은 자동 변환되지 않습니다. 로컬 시험 명령은 사용자가 명시적으로 지정한 경우에만 실행됩니다.
+**등록한 1.5.1·1.5.2**는 다음 정기 확인에서 1.5.4를 받을 수 있습니다. 다시 등록할 필요가 없습니다. 버전 고정, 로컬 수정, 진행 중인 작업, 네트워크 오류가 있으면 아래 상태 확인 명령으로 원인을 확인하세요. 미등록 설치에는 예약이 없습니다.
+
+- 자동 업데이트판은 기존 권한과 관리 형식 4를 유지합니다. 행동 검증 계획이 있는 기록은 정상·결함 대조 근거를 검사합니다. 계획이 없는 기존 기록은 예전 판정과 종료 코드를 유지하며 행동 검증 미확인을 표시합니다. 완료를 보고하기 전에 `--require-assurance`로 확인하세요.
+- 자동 업데이트판에는 `--run` 명령 실행 모듈이 없습니다. 새 행동 시험을 직접 실행하려면 [전체판](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.4/vmodel-skill-full-v1.5.4.zip) 또는 Python 패키지를 별도 경로에 두세요. 전체판은 행동 검증 계획이 없으면 최종 판정을 보류합니다. 등록 폴더에 두 판을 섞지 마세요.
+- 이미 1.5.3으로 등록했다면 호환성 분류가 다릅니다. 관리형 1.5.4로 전환하려면 전체판이 필요한지 먼저 확인하고 새 도구로 `python3 -I skill-updater.pyz enable --upgrade`를 한 번 실행하세요. 1.4.0에서 전환할 때도 이 절차가 필요합니다. 일반 복사본과 pip 설치에는 자동 적용되지 않습니다.
 
 ## 한 번만 설정하기
 
-Python 3.9 이상을 사용할 수 있는 일반 사용자 계정에서 실행하세요. 예약이 같은 Python을 사용하므로 곧 삭제할 가상 환경은 피하세요. 실행 전 신뢰하는 배포자의 도구인지 확인하세요. [업데이트 도구](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.3/skill-updater.pyz)와 [검사용 파일](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.3/skill-updater.sha256)을 내려받으세요. 도구에는 1.5.3 설치 ZIP이 들어 있습니다. 내려받은 폴더에서 도구의 SHA-256을 확인한 뒤 설치와 매일 실행에 동의할 때만 아래 명령을 실행하세요.
+Python 3.9 이상을 사용할 수 있는 일반 사용자 계정에서 실행하세요. 예약이 같은 Python을 사용하므로 곧 삭제할 가상 환경은 피하세요. 실행 전 신뢰하는 배포자의 도구인지 확인하세요. [업데이트 도구](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.4/skill-updater.pyz)와 [검사용 파일](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.4/skill-updater.sha256)을 내려받으세요. 도구에는 1.5.4 설치 ZIP이 들어 있습니다. 내려받은 폴더에서 도구의 SHA-256을 확인한 뒤 설치와 매일 실행에 동의할 때만 아래 명령을 실행하세요.
 
 ```sh
 python3 -I skill-updater.pyz enable
@@ -23,10 +27,10 @@ py -3 -I .\skill-updater.pyz enable
 
 | 현재 설치 상태 | 첫 등록 시 동작 |
 |---|---|
-| 사용자 폴더에 스킬이 없음 | 내장 1.5.3을 설치하고 등록합니다. |
-| 원본 그대로인 1.5.3 | 기존 파일을 다시 쓰지 않고 등록합니다. |
-| 원본 그대로인 1.5.1 | 등록 시 원본을 유지합니다. 내장 1.5.3으로 바로 바꾸려면 `enable --upgrade`를 사용합니다. |
-| 원본 그대로인 1.4.0 | 1.4.0을 유지합니다. 관리 형식이 달라 **1.5.3으로 전환할 때만** `enable --upgrade`를 한 번 실행합니다. 백업을 남기고 문서는 변환하지 않습니다. |
+| 사용자 폴더에 스킬이 없음 | 내장 1.5.4를 설치하고 등록합니다. |
+| 원본 그대로인 1.5.4 | 기존 파일을 다시 쓰지 않고 등록합니다. |
+| 원본 그대로인 1.5.1 | 등록 시 원본을 유지합니다. 내장 1.5.4로 바로 바꾸려면 `enable --upgrade`를 사용합니다. |
+| 원본 그대로인 1.4.0 | 1.4.0을 유지합니다. 관리 형식이 달라 **1.5.4로 전환할 때만** `enable --upgrade`를 한 번 실행합니다. 백업을 남기고 문서는 변환하지 않습니다. |
 | 파일 추가·삭제·수정, 출처 불명 또는 설치 경로 자체가 링크 | 덮어쓰지 않습니다. 기존 폴더를 별도 보관하고 새로 설치하거나 수동 관리를 계속하세요. |
 | 프로젝트별 복사본 또는 wheel만 있음 | 사용자용 설치본을 따로 만듭니다. 기존 복사본을 계속 참조하는 도구에서는 그 버전이 보일 수 있습니다. |
 
@@ -82,11 +86,11 @@ python3 -I ~/.agents/skill-updater/skill-updater.pyz enable --manifest other-ski
 ## 배포자용 절차
 
 1. 설치 ZIP은 최상위에 스킬 이름 폴더 한 개를 두고 일반 파일만 담습니다. 영문자·숫자·밑줄·하이픈·마침표를 사용하며 숨김 파일과 링크, 디렉터리 자체 항목은 제외합니다. 최대 512개, ZIP 16 MiB, 해제 후 48 MiB입니다. `SKILL.md` 머리말에는 `name`, 세 자리 정식 `version`, `channel: stable`이 각각 한 번 필요합니다. 명세의 `compatibility`는 기존 설계·판정·저장 방식을 그대로 쓸 수 있을 때만 유지하고, 새 권한을 `permissions`에 선언하세요.
-2. [빌드 환경](https://github.com/GIY0201/V-model-skill/blob/v1.5.3/PUBLISH.ko.md)을 준비한 뒤 프로젝트 루트에서 `python3 -B updater/build.py`로 생성합니다. 이전 ZIP과 검증 기록, 현재 스킬 원본을 대조합니다. 후속 버전 배포용 명세는 아래처럼 검증된 ZIP에서 생성하세요. 명령 예시에서는 가상 버전 1.5.4를 사용합니다.
+2. [빌드 환경](https://github.com/GIY0201/V-model-skill/blob/v1.5.4/PUBLISH.ko.md)을 준비한 뒤 프로젝트 루트에서 `python3 -B updater/build.py`로 생성합니다. 검증 기록, 이전 ZIP, 전체판과 자동 업데이트판의 파일 차이를 대조합니다. 후속 버전 배포용 명세는 아래처럼 검증된 ZIP에서 생성하세요. 명령 예시에서는 가상 버전 1.5.5를 사용합니다.
 3. [GitHub의 변경 불가 릴리스](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)를 설정하고 해당 버전의 초안에 ZIP과 명세를 함께 첨부한 뒤 정식 릴리스로 공개합니다. 기본 배포용 도구와 체크섬도 함께 제공합니다. [최신 릴리스 API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)가 `immutable: true`와 각 파일의 SHA-256을 반환해야 합니다. 현재 설치본보다 높은 버전이 이 규칙을 충족할 때만 자동으로 교체합니다.
 
 ```sh
-python3 -B updater/build.py manifest --skill vmodel-skill --repo GIY0201/V-model-skill --version 1.5.4 --compatibility vmodel-managed-4-assurance --permission local-progress --permission local-test-command --permission project-files dist/vmodel-skill-v1.5.4.zip
+python3 -B updater/build.py manifest --skill vmodel-skill --repo GIY0201/V-model-skill --version 1.5.5 --compatibility vmodel-managed-4 --permission local-progress --permission project-files dist/vmodel-skill-v1.5.5.zip
 ```
 
 시험은 `python3 -B -m unittest discover -s updater/tests`로 실행합니다. 실행 파일 검증은 `python3 -I validation/skill-updater/smoke.py`로 재현할 수 있습니다. 네트워크와 예약 명령은 모의 실행합니다.
