@@ -148,6 +148,30 @@ class Updater(unittest.TestCase):
         self.assertEqual(upgraded["backup"], "1.4.0")
         self.assertTrue(self.m.backup(self.m.entries[name]["backup"]["id"]).is_dir())
 
+    def test_unregistered_151_upgrade_and_rollback(self):
+        name = packages.VMODEL
+        target = self.m.skills / name
+        with zipfile.ZipFile(ROOT / "dist/vmodel-skill-v1.5.1.zip") as z:
+            z.extractall(self.m.skills)
+        original = (target / "SKILL.md").read_bytes()
+        (target / "SKILL.md").write_bytes(original + b"local edits")
+        with self.assertRaises(packages.Hold):
+            self.enroll(upgrade=True)
+        self.assertFalse(self.m.db.exists())
+        self.assertEqual((target / "SKILL.md").read_bytes(), original + b"local edits")
+        (target / "SKILL.md").write_bytes(original)
+        self.assertEqual(self.enroll()[0]["version"], "1.5.1")
+        before = self.m.entries[name]["files"]
+        upgraded, schedule = self.enroll(upgrade=True)
+        schedule.assert_not_called()
+        self.assertEqual(upgraded["version"], build.VERSION)
+        self.assertEqual(upgraded["backup"], "1.5.1")
+        self.assertTrue((target / "scripts/stage_reports.py").is_file())
+        with self.m.session():
+            self.m.rollback(name)
+        packages.unchanged(target, before)
+        self.assertTrue(self.m.entries[name]["pinned"])
+
     def test_check_is_read_only_daily_runs_once_and_rollback_pins(self):
         name, _, _ = self.install_v14()
         current = self.m.entries[name]
@@ -207,11 +231,11 @@ class Updater(unittest.TestCase):
     def test_compatible_release_updates_install_but_symlink_install_path_is_rejected(self):
         self.enroll()
         name = next(iter(self.m.entries))
-        new_meta = dict(self.m.entries[name]["meta"], version="1.5.1", sha256="b" * 64)
+        new_meta = dict(self.m.entries[name]["meta"], version="1.5.4", sha256="b" * 64)
         new_files = {"SKILL.md": b"synthetic compatible update"}
         with patch("packages.latest", return_value=(new_meta, new_files)):
             result = self.m.update(name, "run")
-        self.assertEqual(result["version"], "1.5.1")
+        self.assertEqual(result["version"], new_meta["version"])
         self.assertEqual(result["result"], "업데이트 완료")
         self.assertEqual((self.m.skills / name / "SKILL.md").read_bytes(), new_files["SKILL.md"])
 
@@ -425,23 +449,23 @@ class Updater(unittest.TestCase):
             patch("manager.unchanged", side_effect=verify),
             patch(
                 "packages.latest",
-                return_value=(dict(prior["meta"], version="1.5.2"), {"SKILL.md": b"candidate"}),
+                return_value=(dict(prior["meta"], version="1.5.4"), {"SKILL.md": b"candidate"}),
             ),
         ):
             failed = self.m.update(name, "run")
         self.assertIn("post-install check", failed["result"])
-        self.assertEqual(failed["version"], "1.5.1")
+        self.assertEqual(failed["version"], build.VERSION)
         packages.unchanged(target, prior["files"])
 
     def test_downgrade_and_prerelease_do_not_request_assets(self):
         meta, _, _ = updater.bootstrap(self.program, None)
-        for tag in ("v1.4.0", "v1.5.0", "v1.5.1", "v1.5.2rc1", "v2.0.0", "v1.5.3"):
-            release = dict(draft=False, prerelease=tag == "v1.5.3", tag_name=tag)
+        for tag in ("v1.4.0", "v1.5.0", "v1.5.1", "v1.5.2", "v1.5.3", "v1.5.4rc1", "v2.0.0", "v1.5.4"):
+            release = dict(draft=False, prerelease=tag == "v1.5.4", tag_name=tag)
             with (
                 self.subTest(tag=tag),
                 patch("packages.fetch", return_value=json.dumps(release).encode()) as fetch,
             ):
-                if tag in ("v1.4.0", "v1.5.0", "v1.5.1"):
+                if tag in ("v1.4.0", "v1.5.0", "v1.5.1", "v1.5.2", "v1.5.3"):
                     self.assertIsNone(packages.latest(meta))
                 else:
                     with self.assertRaises(packages.Hold):

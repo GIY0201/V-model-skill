@@ -202,10 +202,13 @@ class EvidenceRegression(unittest.TestCase):
         self.assertEqual(core.read_record(draft)[0]["results"], a.doc["results"])
         a.facts["records"]["E-V-01"] = held
         self.facts.write_text(json.dumps(a.facts), encoding="utf-8")
-        reopened = self.cli(draft, "--final")
+        self.assertEqual(len(self.cli(draft)["counts"]["required"]["pass"]), 5)
+        reopened = self.cli(draft, "--final", code=1)
+        self.assertEqual(reopened["errors"], ["행동 검증 계획 필요"])
+        self.assertFalse(reopened["completion"]["complete"])
         self.assertEqual(len(reopened["counts"]["required"]["pass"]), 5)
         shown = ui.snapshot(draft, self.facts)
-        for key in ("verdicts", "counts", "forecast", "next"):
+        for key in ("verdicts", "counts", "forecast", "next", "verification", "completion"):
             self.assertEqual(reopened[key], shown[key])
         self.assertEqual(path.read_bytes(), frozen)
 

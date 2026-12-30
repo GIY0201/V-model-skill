@@ -6,11 +6,15 @@
 
 **说出你想实现的目标。AI 会先和你确认关键决策，再把开发顺序和每一步的验证方法写进同一份 `design.md`。**
 
-[快速开始](#快速开始) · [安装](#安装) · [设计示例](examples/handover.zh-CN.md) · [检查工具](#验证)　|　[v1.5.1](https://github.com/GIY0201/V-model-skill/releases/tag/v1.5.1) · [MPL-2.0](LICENSE)
+[快速开始](#快速开始) · [安装](#安装) · [设计示例](examples/handover.zh-CN.md) · [检查工具](#验证)　|　[v1.5.3](https://github.com/GIY0201/V-model-skill/releases/tag/v1.5.3) · [MPL-2.0](LICENSE)
 
 同一个技能既能用于开发独立应用，也能用于设计由传感器、固件和软件组成的系统。无需安装 GitHub Spec Kit，在普通对话中就能开始。
 
 **安装后调用**　在 Codex 中输入 `$vmodel-skill`，在 Claude Code 中输入 `/vmodel-skill`，然后写下你的目标。
+
+**v1.5.3**　仍可查看历史记录。`--final` 和 `--completion` 现在要求提供行为验证计划，以及正常运行和引入指定缺陷时的对照证据。报告会区分复核已有记录和重新运行测试。[验证说明（韩语）](vmodel-skill/references/assurance.md) 已启用自动更新的用户请查看[升级说明（韩语）](README.updates.md)。
+
+**在授权范围内连续执行**　委托完整实现后，AI 会逐步验证，在已授权的范围内继续修复和复测。每次汇报进度后无需重新授权。到达指定的确认节点时会停下等待。如果只暂缓某项验收，其他独立工作仍可继续。[执行示例（韩语）](vmodel-skill/references/execution-modes.md)
 
 **v1.5.1**　架构图中的方框和连接现在带有易懂的名称、一句话说明和术语解释。技能的触发条件收窄为与设计记录相关的工作。参考文档拆分为[自动记录](vmodel-skill/references/progress.md)、[原始资料与管理格式](vmodel-skill/references/evidence.md)和[执行控制](vmodel-skill/references/execution-control.md)，并新增管理格式 4 的[完整示例](vmodel-skill/examples/locker.form4.ko.md)。
 
@@ -18,12 +22,12 @@
 
 **v1.4.0**　使用韩语仪表板查看架构、运行流程和验证依据。为项目[启用自动记录](vmodel-skill/references/progress.md)后，可将工作交接给另一个 AI。
 
-[技能 ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.1/vmodel-skill-v1.5.1.zip) · [PyPI](https://pypi.org/project/vmodel-skill/1.5.1/) · [Python wheel](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.1/vmodel_skill-1.5.1-py3-none-any.whl)
+[技能 ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.3/vmodel-skill-v1.5.3.zip) · [PyPI](https://pypi.org/project/vmodel-skill/1.5.3/) · [Python wheel](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.3/vmodel_skill-1.5.3-py3-none-any.whl)
 
 Python 包为可选项。在全新的虚拟环境中从 PyPI 安装，使用 `vmodel-skill path` 查看技能位置。注册到 AI 工具和连接项目需要分别操作。
 
 ```sh
-python -m pip install vmodel-skill==1.5.1
+python -m pip install vmodel-skill==1.5.3
 vmodel-skill path
 ```
 
@@ -81,13 +85,13 @@ vmodel-skill dashboard "SKILL_PATH/examples/locker.ko.md" -o locker.html
 
 ## 安装
 
-**可选的自动更新**　下载[更新工具](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.1/skill-updater.pyz)，在下载目录中使用 Python 3.9 或更高版本运行一次 `python3 -I skill-updater.pyz enable`，安装或注册用户级副本，每天检查兼容的稳定版本。Windows 请使用 `py -3`。项目内的副本保持不变。[迁移与回退（韩文）](README.updates.md)
+**可选的自动更新**　下载[更新工具](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.3/skill-updater.pyz)，在下载目录中使用 Python 3.9 或更高版本运行一次 `python3 -I skill-updater.pyz enable`，安装或注册用户级副本，每天检查兼容的稳定版本。Windows 请使用 `py -3`。项目内的副本保持不变。[迁移与回退（韩文）](README.updates.md)
 
 **普通对话**只需按照[快速开始](#快速开始)操作，无需 Python。换到新对话时，请同时提供技能说明和最新的设计记录。
 
 **编程助手**可以在项目内安装。
 
-1. 下载并解压安装包 [vmodel-skill-v1.5.1.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.1/vmodel-skill-v1.5.1.zip)。如需示例和测试，请下载[此版本的源代码](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.5.1.zip)。
+1. 下载并解压安装包 [vmodel-skill-v1.5.3.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.3/vmodel-skill-v1.5.3.zip)。如需示例和测试，请下载[此版本的源代码](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.5.3.zip)。
 2. 将整个 `vmodel-skill/` 文件夹复制到下列一个位置。
 
 **从旧版本升级**　备份本地修改，将旧的技能文件夹或链接移出项目级和用户级技能目录。仅安装新 ZIP 中的 `vmodel-skill/`，然后开启新会话。已有的 `design.md` 可继续使用。
@@ -106,10 +110,12 @@ vmodel-skill dashboard "SKILL_PATH/examples/locker.ko.md" -o locker.html
 
 ## 推进方式
 
+要在 Claude Code 中每次验证后收到报告，请在项目根目录运行 `python3 -I vmodel-skill/scripts/stage_reports.py`，并在新会话中提出实现请求。[用法与限制（韩语）](vmodel-skill/references/execution-modes.md)。普通会话中的进度报告可能会延迟。
+
 | 目的 | 请求示例 |
 | --- | --- |
 | 逐步审查 | “只实现第一步，给我看测试结果后暂停。” |
-| 按目标推进 | “在约定的范围内逐步验证。遇到阻碍时继续独立任务，部署前停止。” |
+| 按目标推进 | “按商定的设计和测试方法实现全部功能，逐步汇报验证结果。暂缓部署。” |
 | 分析变更 | “订单修改的截止时间变了。哪些设计决策和测试需要重新检查？” |
 
 如果 AI 无法写入文件，请让它以 Markdown 返回记录。移交给其他 AI 时，请保留未决问题、授权范围和未能执行的测试。
@@ -136,7 +142,7 @@ python3 vmodel-skill/scripts/check_design.py examples/handover.zh-CN.md --final
 | 检查 | 示例结果 | 原因 |
 | --- | --- | --- |
 | 默认 | **通过** `0` | 设计和测试已关联。 |
-| `--final` | **暂缓** `1` | 五项必测项目都还没有执行记录。 |
+| `--final` | **暂缓** `1` | 五项必测项目都还没有执行记录。 还需要行为验证计划。 |
 
 <details>
 <summary><strong>分析变更或核对 JUnit 测试结果</strong></summary>

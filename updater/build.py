@@ -11,7 +11,7 @@ from manager import info, write
 
 HERE = Path(__file__).resolve().parent
 DIST = HERE.parent / "dist"
-VERSION = "1.5.1"
+VERSION = "1.5.3"
 PERMISSIONS = ["project-files", "local-progress"]
 
 
@@ -39,7 +39,7 @@ def describe(archive, name, repo, version, compatibility, permissions):
 def build(destination):
     name = "vmodel-skill-v" + VERSION + ".zip"
     archive = DIST / name
-    meta, files = describe(archive, packages.VMODEL, packages.REPO, VERSION, "vmodel-managed-4", PERMISSIONS)
+    meta, files = describe(archive, packages.VMODEL, packages.REPO, VERSION, "vmodel-managed-4-assurance", PERMISSIONS + ["local-test-command"])
     report = packages.parse((HERE.parent / "validation" / ("v" + VERSION) / "build.json").read_bytes())
     packages.require(report["archives"][name] == meta["sha256"], "검증한 ZIP과 다름")
     packages.unchanged(HERE.parent / packages.VMODEL, packages.fingerprints(files))
@@ -49,6 +49,11 @@ def build(destination):
         prior["meta"]["sha256"] + "  " + old.name in (DIST / "SHA256SUMS").read_text().splitlines(),
         "이전 설치본 지문 확인 필요",
     )
+    previous = DIST / "vmodel-skill-v1.5.1.zip"
+    # Digest of the immutable v1.5.1 release asset.
+    previous_info = info(*describe(previous, packages.VMODEL, packages.REPO, "1.5.1", "vmodel-managed-4", PERMISSIONS))
+    packages.require(previous_info["meta"]["sha256"] == "93bb6ef89b8762d4d360f5bada58a7ceaa6efb5eacdbe4f922d09493bc581b25", "1.5.1 원본 확인 필요")
+    prior["alternatives"] = [previous_info]
     assets = {p: (HERE / p).read_bytes() for p in ["packages.py", "scheduler.py", "manager.py"]}
     assets.update(
         {
@@ -81,7 +86,7 @@ def build(destination):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--out", type=Path, default=DIST)
+    parser.add_argument("--out", type=Path, default=DIST / ("release-v" + VERSION))
     sub = parser.add_subparsers(dest="action")
     new = sub.add_parser("manifest")
     for field in ("skill", "repo", "version", "compatibility"):

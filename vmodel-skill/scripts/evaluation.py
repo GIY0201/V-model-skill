@@ -30,6 +30,8 @@ def scope_digest(doc, state):
     outputs = {k: sorted(t["outputs"]) for k, t in state.get("tasks", {}).items()}
     items = {k: dict(v, refs=sorted(v.get("refs", []))) for k, v in doc["items"].items()}
     scope = [doc["project"], doc["rev"], items, outputs]
+    if "assurance" in doc:
+        scope.append(doc["assurance"])
     if state.get("schema") == 4:
         pins = {k: dict(c, depends=sorted(c.get("depends", []))) for k,c in state.get("criteria", {}).items()}
         for pin in pins.values():
@@ -695,6 +697,7 @@ def evaluate(
     facts = facts or {}
     live = live or {}
     errors, matrix, depth_candidates = core.inspect(doc)
+    core.require(not old or "assurance" not in old or "assurance" in doc, "이전 행동 검증 계획 누락")
     diagnostics = []
     degraded = bool(errors)
     try:
@@ -823,9 +826,21 @@ def evaluate(
         if not c["resolved"]:
             for b in c["blocks"]:
                 blocks[b["id"], b["phase"]].append(c["key"])
+    assurance = core.assurance.policy(core, doc, facts)
+    for task, reason in core.assurance.stops(assurance):
+        blocks[task, "start"].append(reason)
     verdicts = {}
     artifact_rows, artifact_kind, artifact_notes = binding_rows(doc, state, facts, core.impact, criteria)
     diagnostics += artifact_notes
+    # Shared designs can place an independent, deferred output in the default search.
+    # Report the ambiguity but never silently narrow an evidence requirement.
+    stopped = set(assurance["holds"]) | set(assurance["tools"])
+    for test in doc.get("assurance", {}).get("cases", {}):
+        missing = sorted(name for name, identity in artifact_rows[test].items()
+                         if not identity and name.split("/", 1)[0] in stopped)
+        if missing and artifact_kind[test] == "확인":
+            diagnostics.append(test + " 산출물 범위 확인 · 보류·차단된 출력 " + ", ".join(missing)
+                               + " · 독립성이 확인되면 기준에 필요한 출력만 명시하고 재시험")
     expected_bindings = binding_digests(
         doc, criteria, artifact_rows, artifact_kind, expected_criteria if modern else {}
     )
@@ -946,6 +961,19 @@ def evaluate(
             status = "blocked"
         if status in ("blocked", "skipped") and not cond:
             cause.append("사유 미등록")
+        if k in doc.get("assurance", {}).get("cases", {}):
+            original = entry
+            if entry.get("kind") == "review":
+                refs = [ref for ref in entry.get("refs", []) if ref.startswith("E-")]
+                if len(refs) == 1:
+                    original = active.get(refs[0], {}).get("entry", {})
+            check = core.assurance.judge(core, doc, facts, k, want, expected_bindings.get(k),
+                                         source, original.get("run"))
+            assurance["cases"][k] = check
+            if check["status"] != "verified":
+                cause.append(check["reason"])
+                if status == "pass":
+                    status = "fail" if check["status"] == "violation" else "pending"
         if status == "conflict":
             errors.append(f"{k} 상충 근거 검토 필요")
         need = item.get("need", "required")
@@ -1141,6 +1169,8 @@ def evaluate(
             live=live,
         ),
     )
+    if assurance["enabled"] or assurance["tools"]:
+        report["assurance"] = assurance
     manage(report, doc, state, active, facts, blocks, errors, completion)
     report["errors"] = sorted(set(errors))
     return report

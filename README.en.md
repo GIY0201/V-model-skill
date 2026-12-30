@@ -6,11 +6,15 @@
 
 **Describe the outcome you need. Your AI asks about the decisions that matter, then records what to build first and how to verify each step in `design.md`.**
 
-[Quick start](#start) · [Installation](#installation) · [Example design](examples/handover.en.md) · [Checker](#verification)　|　[v1.5.1](https://github.com/GIY0201/V-model-skill/releases/tag/v1.5.1) · [MPL-2.0](LICENSE)
+[Quick start](#start) · [Installation](#installation) · [Example design](examples/handover.en.md) · [Checker](#verification)　|　[v1.5.3](https://github.com/GIY0201/V-model-skill/releases/tag/v1.5.3) · [MPL-2.0](LICENSE)
 
 One skill works for a standalone app or a system that combines sensors, firmware, and software. You can start in a chat without installing GitHub Spec Kit.
 
 **After installation**　Type `$vmodel-skill` in Codex or `/vmodel-skill` in Claude Code, followed by your goal.
+
+**v1.5.3**　Existing records remain readable. The `--final` and `--completion` checks now require a behavior plan with evidence from both normal and faulty runs. Reports distinguish a replay from a new test. [Verification guide in Korean](vmodel-skill/references/assurance.md) If you use automatic updates, see the [upgrade guide in Korean](README.updates.md).
+
+**Continuing within the approved scope**　When you request the full implementation, the AI verifies each step and continues with authorized fixes and retests. Progress reports require no fresh approval. A review checkpoint pauses the work. If only a specific acceptance decision is pending, independent work can continue. [Examples in Korean](vmodel-skill/references/execution-modes.md)
 
 **v1.5.1**　Architecture boxes and links now carry plain names, a one-sentence purpose and short term explanations. The skill's trigger description is narrowed to work that involves a design record. The reference docs are split into [project recording](vmodel-skill/references/progress.md), [evidence and management formats](vmodel-skill/references/evidence.md) and [execution control](vmodel-skill/references/execution-control.md), and a complete [management format 4 example](vmodel-skill/examples/locker.form4.ko.md) is included.
 
@@ -18,12 +22,12 @@ One skill works for a standalone app or a system that combines sensors, firmware
 
 **v1.4.0**　Explore architecture, behavior and test evidence in the Korean dashboard. [Connect project recording](vmodel-skill/references/progress.md) to hand off work between AI tools.
 
-[Skill ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.1/vmodel-skill-v1.5.1.zip) · [PyPI](https://pypi.org/project/vmodel-skill/1.5.1/) · [Python wheel](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.1/vmodel_skill-1.5.1-py3-none-any.whl)
+[Skill ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.3/vmodel-skill-v1.5.3.zip) · [PyPI](https://pypi.org/project/vmodel-skill/1.5.3/) · [Python wheel](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.3/vmodel_skill-1.5.3-py3-none-any.whl)
 
 The Python package is optional. Install it from PyPI in a fresh virtual environment and locate the skill with `vmodel-skill path`. Registering the skill with an AI tool and connecting a project are separate steps.
 
 ```sh
-python -m pip install vmodel-skill==1.5.1
+python -m pip install vmodel-skill==1.5.3
 vmodel-skill path
 ```
 
@@ -83,13 +87,13 @@ In an irrigation system, a visual check may be enough for a display color. A pum
 
 ## Installation
 
-**Optional automatic updates**　Download the [updater](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.1/skill-updater.pyz). In the download folder, run `python3 -I skill-updater.pyz enable` once to install or enroll your user copy for daily compatible stable updates. Use `py -3` on Windows. Requires Python 3.9+. Project copies stay pinned. [Migration and rollback (Korean)](README.updates.md)
+**Optional automatic updates**　Download the [updater](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.3/skill-updater.pyz). In the download folder, run `python3 -I skill-updater.pyz enable` once to install or enroll your user copy for daily compatible stable updates. Use `py -3` on Windows. Requires Python 3.9+. Project copies stay pinned. [Migration and rollback (Korean)](README.updates.md)
 
 **For chat**, follow [Start](#start). Python is optional. To resume elsewhere, bring the skill instructions and the latest design record.
 
 **For coding agents**, install the folder in your project.
 
-1. Download and extract [vmodel-skill-v1.5.1.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.1/vmodel-skill-v1.5.1.zip). For the examples and tests, get the [source archive for this version](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.5.1.zip).
+1. Download and extract [vmodel-skill-v1.5.3.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.3/vmodel-skill-v1.5.3.zip). For the examples and tests, get the [source archive for this version](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.5.3.zip).
 2. Copy the entire `vmodel-skill/` folder into one of the locations below.
 
 **Upgrading**　Back up local changes and move the old skill folder or link out of both project and user skill directories. Install only `vmodel-skill/` from the new ZIP and open a new session. Keep your existing `design.md`.
@@ -108,10 +112,12 @@ The instructions and default checker messages are in Korean. Request your prefer
 
 ## Working with the plan
 
+For reports between stages in Claude Code, run `python3 -I vmodel-skill/scripts/stage_reports.py` from the project root and request the implementation in that new session. [Usage and limits in Korean](vmodel-skill/references/execution-modes.md). In ordinary chats a progress report can arrive late.
+
 | To do this | Ask your AI |
 | --- | --- |
 | Review each step | “Implement only the first step. Show the test results and stop.” |
-| Work toward the goal | “Check each step within the agreed scope. Continue independent work if blocked. Stop before deployment.” |
+| Work toward the goal | “Implement the full agreed design using the agreed tests. Report each step’s results. Hold deployment.” |
 | Review a change | “The order cutoff changed. Which decisions and tests should we revisit?” |
 
 If the AI cannot write files, ask for Markdown. Keep open questions, approved actions, and tests that could not run in the record when switching tools.
@@ -138,7 +144,7 @@ python3 vmodel-skill/scripts/check_design.py examples/handover.en.md --final
 | Check | Expected result | Why |
 | --- | --- | --- |
 | Default | **Pass** `0` | The design is linked to its tests. |
-| `--final` | **On hold** `1` | All five required tests are still pending. |
+| `--final` | **On hold** `1` | All five required tests are still pending. A behavior verification plan is also required. |
 
 <details>
 <summary><strong>Inspect a change or match JUnit results</strong></summary>

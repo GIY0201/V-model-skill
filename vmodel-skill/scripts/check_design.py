@@ -54,7 +54,7 @@ def read_record(path):
     )
     match = matches[0]
     doc = json.loads(match[1], object_pairs_hook=unique)
-    fields(doc, ("project", "rev", "target", "env", "items", "results", "retired", "history"), "기록")
+    fields(doc, ("project", "rev", "target", "env", "items", "results", "retired", "history", "assurance"), "기록")
     for key in ("project", "rev", "target", "env"):
         require(string(doc.get(key)), f"{key} 문자열 필요")
     items = doc.get("items")
@@ -415,6 +415,7 @@ def adopt(doc, key, result, criteria=None, supersedes=()):
 
 
 engine = load_module("evaluation")
+assurance = load_module("assurance")
 
 
 def evaluate(
@@ -434,6 +435,7 @@ def evaluate(
 ):
     api = SimpleNamespace(
         reader=reader,
+        assurance=assurance, digest=engine.digest, fields=fields, known=known,
         inspect=inspect,
         require=require,
         impact=impact,
@@ -465,7 +467,7 @@ def load_facts(path):
     data = json.loads(Path(path).read_text(encoding="utf-8-sig"), object_pairs_hook=unique)
     fields(
         data,
-        "project target rules records outputs priority components reviewed busy example residual".split(),
+        "project target rules records outputs priority components reviewed busy example residual checks toolBlocks".split(),
         "대조 자료",
     )
     for k in ("rules", "records", "outputs"):
@@ -521,6 +523,12 @@ def compare(
         strict=strict,
     )
     result["context"]["digest"] = hashlib.sha256(raw.encode()).hexdigest()
+    review = assurance.weakened(old, doc)
+    result["verification"] = dict(mode="replay", executed=False, reviewRequired=review)
+    if "assurance" not in doc:
+        assurance.block(result, "행동 검증 계획 필요", final or completion)
+    if review:
+        assurance.block(result, "이전 검증 조건 변경 검토 필요 · " + ", ".join(review), final or completion)
     return result
 
 
@@ -534,6 +542,11 @@ def markdown(report):
         + (" · 읽기 제한" if report["context"]["degraded"] else "")
         + " · 제품 완료와 실제 시험 적합성은 별도 확인"
     )
+    receipt = report.get("verification", {})
+    if receipt.get("executed"):
+        yield "행동 시험 실행 · " + ("통과" if receipt["passed"] else "실패") + " · " + receipt["run"]
+    else:
+        yield "저장된 자료 대조 · 이번에 실행한 시험 없음"
     for message in report["diagnostics"]:
         yield "- " + message
     if report["drift"]:
@@ -548,6 +561,8 @@ def markdown(report):
         + " / 전체 · "
         + ("충족" if report["completion"]["complete"] else "보류")
     )
+    for key, row in report.get("assurance", {}).get("cases", {}).items():
+        yield f"- {key} · {row['case']} · {row['reason']} · 기준 {row['contract']}"
     for k, w in report["work"].items():
         yield f"- {k} {w['status']} · {names(w['reasons'])}"
     for issue in report["errors"]:
@@ -605,6 +620,7 @@ def main():
     parser.add_argument("--junit", type=Path, action="append", default=[], metavar="XML")
     parser.add_argument("--save-as", type=Path, help="new Markdown file for reviewed import, never overwrite")
     parser.add_argument("--final", action="store_true", help="also check required verdicts")
+    parser.add_argument("--require-assurance", action="store_true", help="require behavioral checks, even for imported records")
     parser.add_argument("--json", action="store_true", help="machine-readable report")
     parser.add_argument(
         "--completion", action="store_true", help="also check outputs, scope, unresolved work and acceptance"
@@ -613,9 +629,18 @@ def main():
     parser.add_argument(
         "--forecast", action="store_true", help="read-only transition forecast per verification"
     )
+    parser.add_argument("--run-dir", type=Path, help="new, empty receipt directory to create")
+    parser.add_argument("--watch", action="append", type=Path, default=[], help="test or input file to fingerprint")
+    parser.add_argument("--run", nargs=argparse.REMAINDER, help="explicit trusted adapter command, must come last")
     args = parser.parse_args()
     try:
+        if args.run is not None or args.watch or args.run_dir:
+            require(args.run and args.run_dir and args.watch and args.facts and (args.final or args.completion)
+                    and not (args.save_as or args.forecast), "--run은 --run-dir, --watch, --facts, --final 또는 --completion과 사용")
+            runner = load_module("live_checks")
+            before = runner.inputs(args)
         doc, raw, (start, end) = read_record(args.record)
+        require(not args.require_assurance or "assurance" in doc, "행동 검증 계획 필요")
         old, old_raw = (None, None)
         if args.previous:
             old, old_raw, _ = read_record(args.previous)
@@ -631,6 +656,8 @@ def main():
             final=args.final,
             completion=args.completion,
         )
+        if args.run:
+            runner.execute(sys.modules[__name__], args, doc, report, before)
         if args.save_as:
             require(not args.forecast, "--forecast는 읽기 전용이므로 --save-as와 함께 쓸 수 없음")
             require(

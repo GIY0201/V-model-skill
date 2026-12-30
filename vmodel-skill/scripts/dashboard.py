@@ -102,6 +102,7 @@ def snapshot(path, facts=None, *, partial=False):
             "risks",
             "acceptance",
             "completion",
+            "verification",
             "verdicts",
             "errors",
             "diagnostics",

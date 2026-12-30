@@ -100,7 +100,11 @@ class PublicExamples(unittest.TestCase):
         version = re.search(r'^  version: "(\d+\.\d+\.\d+(?:rc\d+)?)"$', source, re.M)
         self.assertIsNotNone(version)
         candidate = version.group(1)
-        tag = "v1.3.0" if "rc" in candidate else "v"+candidate
+        # During development, public download links must still target the released package.
+        prerelease = "rc" in candidate
+        channel = "candidate" if prerelease else "stable"
+        self.assertIn(f'  channel: "{channel}"', source.split("\n---\n", 1)[0].splitlines())
+        tag = "v1.5.1" if prerelease else "v"+candidate
         repo = "https://github.com/GIY0201/V-model-skill"
         releases = repo + "/releases"
         for lang, readme in LANGUAGES.items():
@@ -108,6 +112,8 @@ class PublicExamples(unittest.TestCase):
                 doc = (ROOT / readme).read_text(encoding="utf-8")
                 links = re.findall(r"\]\((https://[^)]+)\)", doc)
                 self.assertIn(candidate,doc)
+                if prerelease:
+                    self.assertFalse(any(candidate in url for url in links))
                 self.assertIn(f"{releases}/tag/{tag}", links)
                 self.assertIn(f"{releases}/download/{tag}/{SKILL.name}-{tag}.zip", links)
                 self.assertIn(f"{repo}/archive/refs/tags/{tag}.zip", links)

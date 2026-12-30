@@ -3,6 +3,29 @@
 
 [GitHub Releases](https://github.com/GIY0201/V-model-skill/releases) · [변경 이력](https://github.com/GIY0201/V-model-skill/commits/main/) · [기여자](https://github.com/GIY0201/V-model-skill/graphs/contributors)
 
+## v1.5.3 설치와 호환성
+
+[설치 ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.3/vmodel-skill-v1.5.3.zip)과 [PyPI 패키지](https://pypi.org/project/vmodel-skill/1.5.3/)는 같은 스킬을 담는다. 1.5.2는 로컬에서만 시험했다. 1.5.3에서 완료 판정에 [행동 검증 계획과 근거](vmodel-skill/references/assurance.md)가 추가됐다. 기존 기록은 그대로 열 수 있다. 이전 자동 업데이트 사용자는 [전환 절차](README.updates.md)를 확인한다.
+
+### 1.5.3 배포 절차
+
+[현황판](dashboard/README.md)을 빌드하고 브라우저 검사를 한다. Python 3.9와 3.14, 빌드 의존성을 캐시한 uv, GitHub CLI가 있는 깨끗한 소스에서 아래 명령을 실행한다. 이전 두 설치 ZIP으로 기존 설치본 식별과 복원을 검사한다.
+
+```sh
+python3 -B validation/v1.5.3/build_local.py
+python3 -IB validation/v1.5.3/launcher_probe.py dist/vmodel-skill-v1.5.3.zip
+gh release download v1.4.0 -R GIY0201/V-model-skill -D dist -p vmodel-skill-v1.4.0.zip -p SHA256SUMS
+gh release download v1.5.1 -R GIY0201/V-model-skill -D dist -p vmodel-skill-v1.5.1.zip
+python3 -B updater/build.py
+python3 -B -m unittest discover -s updater/tests
+python3.14 -B -m unittest discover -s updater/tests
+python3 -IB validation/skill-updater/smoke.py
+```
+
+GitHub Actions에서 release/v1.5.3의 동일한 설치 ZIP을 Linux, macOS, Windows에서 검사한다. 검증한 커밋과 main, v1.5.3 태그를 일치시킨다. dist/release-v1.5.3에 업데이트 도구, 도구 체크섬, 업데이트 명세와 함께 설치 ZIP, 커밋의 소스 ZIP, wheel, sdist를 모은다. 이 일곱 파일의 SHA256SUMS를 추가해 릴리스 초안에 첨부한다.
+
+초안에서 여덟 파일을 다시 받아 대조한 뒤 공개한다. 변경 불가 상태와 태그를 확인한다. v1.5.3 태그에서 검증한 wheel과 sdist의 SHA-256을 입력해 publish.yml을 실행한다. 두 배포처에서 파일을 다시 받아 비교하고 새 가상 환경에서 검사기와 현황판을 실행한다.
+
 ## v1.5.1 설치와 호환성
 
 [설치 ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.1/vmodel-skill-v1.5.1.zip)에는 스킬 폴더가 들어 있다. [PyPI](https://pypi.org/project/vmodel-skill/1.5.1/)에서는 같은 스킬에 명령줄 도구를 더한 패키지를 설치할 수 있다. [자동 업데이트](README.updates.md)는 별도로 선택한다. 일반 설치는 예약 작업을 등록하지 않는다.

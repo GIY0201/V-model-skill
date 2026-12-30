@@ -264,8 +264,15 @@ class Manager:
             except Hold:
                 if not legacy:
                     raise
-                unchanged(target, legacy["files"])
-                prior = legacy
+                for candidate in [*legacy.get("alternatives", []), legacy]:
+                    try:
+                        unchanged(target, candidate["files"])
+                    except Hold:
+                        continue
+                    prior = {"meta": candidate["meta"], "files": candidate["files"]}
+                    break
+                else:
+                    raise
         replace = not prior or (
             upgrade and packages.version(meta["version"]) > packages.version(prior["meta"]["version"])
         )

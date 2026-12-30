@@ -6,11 +6,15 @@
 
 **목표를 말하면 AI가 중요한 결정을 묻고, 무엇부터 만들지와 각 단계에서 어떻게 확인할지를 하나의 `design.md`에 정리합니다.**
 
-[바로 시작](#시작하기) · [설치](#설치) · [설계 예제](examples/handover.ko.md) · [검사기](#검증)　|　[v1.5.1](https://github.com/GIY0201/V-model-skill/releases/tag/v1.5.1) · [MPL-2.0](LICENSE)
+[바로 시작](#시작하기) · [설치](#설치) · [설계 예제](examples/handover.ko.md) · [검사기](#검증)　|　[v1.5.3](https://github.com/GIY0201/V-model-skill/releases/tag/v1.5.3) · [MPL-2.0](LICENSE)
 
 앱 하나부터 센서·펌웨어·앱이 연결된 시스템까지 같은 스킬을 씁니다. GitHub Spec Kit 설치 없이 일반 채팅에서 시작할 수 있습니다.
 
 **설치 후 바로 호출**　Codex에서는 `$vmodel-skill`, Claude Code에서는 `/vmodel-skill` 뒤에 목표를 적으세요.
+
+**v1.5.3**　기록을 열면 기존 시험 결과가 유지됩니다. `--final`과 `--completion`은 행동 검증 계획과 정상·결함 대조 근거를 요구합니다. 저장 자료를 다시 읽은 경우와 새로 시험한 경우를 구분합니다. [검증 방법](vmodel-skill/references/assurance.md) 기존 자동 업데이트 사용자는 [전환 안내](README.updates.md)를 확인하세요.
+
+**승인한 범위에서 계속 진행**　전체 구현을 맡기면 단계마다 검증하고 승인된 범위에서 수정과 재시험을 이어갑니다. 단계별 보고를 요청해도 매번 같은 허가를 묻지 않습니다. 내 결정을 기다리도록 정한 지점에서는 멈춥니다. 특정 인수만 보류했다면 허용된 독립 작업은 계속합니다. [진행과 대기 예시](vmodel-skill/references/execution-modes.md)
 
 **v1.5.1**　구성도의 상자와 연결에 쉬운 이름과 한 문장 설명, 용어 풀이가 붙습니다. 스킬이 불리는 조건을 설계 기록과 관련된 일로 좁혔고, 참고 문서를 [자동 기록](vmodel-skill/references/progress.md), [원자료와 관리 형식](vmodel-skill/references/evidence.md), [실행 통제](vmodel-skill/references/execution-control.md)로 나눴습니다. 관리 형식 4의 [완성 예시](vmodel-skill/examples/locker.form4.ko.md)를 추가했습니다.
 
@@ -18,12 +22,12 @@
 
 **v1.4.0**　한국어 현황판에서 구성도와 동작 흐름, 검증 근거를 확인하세요. 프로젝트별로 [자동 기록을 연결](vmodel-skill/references/progress.md)하면 다른 AI가 이어서 작업할 수 있습니다.
 
-[설치 ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.1/vmodel-skill-v1.5.1.zip) · [PyPI](https://pypi.org/project/vmodel-skill/1.5.1/) · [Python wheel](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.1/vmodel_skill-1.5.1-py3-none-any.whl)
+[설치 ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.3/vmodel-skill-v1.5.3.zip) · [PyPI](https://pypi.org/project/vmodel-skill/1.5.3/) · [Python wheel](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.3/vmodel_skill-1.5.3-py3-none-any.whl)
 
 Python 패키지는 선택 사항입니다. 빈 가상 환경에서 아래 명령으로 설치한 뒤 `vmodel-skill path`로 스킬 위치를 확인하세요. AI 도구에 등록하거나 프로젝트 연결을 켜는 작업은 별도입니다.
 
 ```sh
-python -m pip install vmodel-skill==1.5.1
+python -m pip install vmodel-skill==1.5.3
 vmodel-skill path
 ```
 
@@ -82,13 +86,13 @@ V모델은 설계할 때 그 결정을 어떻게 확인할지도 정합니다. �
 
 ## 설치
 
-**사용자용 자동 업데이트**　Python 3.9 이상에서 [업데이트 도구](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.1/skill-updater.pyz)를 내려받은 폴더에서 `python3 -I skill-updater.pyz enable`을 한 번 실행하면 사용자 폴더에 설치하거나 기존 원본을 등록하고 매일 호환되는 정식 버전을 확인합니다. Windows에서는 `py -3`을 사용하세요. 프로젝트별 복사본은 유지됩니다. [기존 사용자 전환·복원·해제](README.updates.md)
+**사용자용 자동 업데이트**　Python 3.9 이상에서 [업데이트 도구](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.3/skill-updater.pyz)를 내려받은 폴더에서 `python3 -I skill-updater.pyz enable`을 한 번 실행하면 사용자 폴더에 설치하거나 기존 원본을 등록하고 매일 호환되는 정식 버전을 확인합니다. Windows에서는 `py -3`을 사용하세요. 프로젝트별 복사본은 유지됩니다. [기존 사용자 전환·복원·해제](README.updates.md)
 
 **일반 채팅**에서는 위의 [시작하기](#시작하기)만 따라 하세요. Python은 선택 사항입니다. 다른 대화에서 재개할 때는 스킬 본문과 최신 설계 기록을 함께 전달합니다.
 
 **코딩 에이전트**에서는 다음 순서로 설치합니다.
 
-1. 설치용 [vmodel-skill-v1.5.1.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.1/vmodel-skill-v1.5.1.zip)을 내려받아 압축을 풉니다. 예제와 테스트까지 필요하면 [이 버전의 소스 코드](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.5.1.zip)를 받으세요.
+1. 설치용 [vmodel-skill-v1.5.3.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.3/vmodel-skill-v1.5.3.zip)을 내려받아 압축을 풉니다. 예제와 테스트까지 필요하면 [이 버전의 소스 코드](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.5.3.zip)를 받으세요.
 2. `vmodel-skill/` 폴더 전체를 작업할 프로젝트에 복사합니다.
 
 **이전 버전에서 업데이트**　수정한 내용을 백업하고 프로젝트와 전역 설치 경로에서 예전 스킬 폴더나 링크를 밖으로 옮기세요. 새 ZIP에 들어 있는 `vmodel-skill/`만 설치한 뒤 새 세션을 여세요. 기존 `design.md`는 그대로 사용합니다.
@@ -105,10 +109,12 @@ V모델은 설계할 때 그 결정을 어떻게 확인할지도 정합니다. �
 
 ## 진행 방식
 
+Claude Code에서 시험이 끝날 때마다 먼저 보고받으려면 프로젝트 루트에서 `python3 -I vmodel-skill/scripts/stage_reports.py`로 새 대화를 시작하고 전체 구현을 요청하세요. [실행 방법과 제한](vmodel-skill/references/execution-modes.md)을 확인하세요. 일반 대화에서는 도구에 따라 중간 보고가 늦어질 수 있습니다.
+
 | 원하는 작업 | 이어서 보낼 요청 |
 | --- | --- |
 | 한 단계씩 검토 | “첫 단계만 구현하고 시험 결과를 보여 준 뒤 멈춰 줘.” |
-| 목표까지 진행 | “합의한 범위에서 단계마다 검증해 줘. 막히면 독립 작업을 이어 가고 배포 전에는 멈춰 줘.” |
+| 목표까지 진행 | “합의한 설계와 시험 방법대로 전부 구현해 줘. 단계마다 검증 결과를 알려 줘. 배포는 보류해.” |
 | 변경 영향 검토 | “주문 수정 마감이 바뀌었어. 다시 봐야 할 결정과 시험을 찾아 줘.” |
 
 파일을 쓸 수 없으면 설계 기록을 Markdown으로 받습니다. 다른 AI에 넘길 때도 미결 질문, 승인 범위와 실행하지 못한 시험을 함께 남깁니다.
@@ -135,7 +141,7 @@ python3 vmodel-skill/scripts/check_design.py examples/handover.ko.md --final
 | 검사 | 예제 결과 | 이유 |
 | --- | --- | --- |
 | 기본 | **통과** `0` | 요구와 시험이 연결돼 있습니다. |
-| `--final` | **보류** `1` | 필수 시험 5개 모두 아직 실행 기록이 없습니다. |
+| `--final` | **보류** `1` | 필수 시험 5개 모두 아직 실행 기록이 없습니다. 행동 검증 계획도 필요합니다. |
 
 <details>
 <summary><strong>변경 영향과 JUnit 시험 결과 확인하기</strong></summary>
