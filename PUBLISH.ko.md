@@ -3,6 +3,15 @@
 
 [GitHub Releases](https://github.com/GIY0201/V-model-skill/releases) · [변경 이력](https://github.com/GIY0201/V-model-skill/commits/main/) · [기여자](https://github.com/GIY0201/V-model-skill/graphs/contributors)
 
+## v1.6.0 단계별 검토와 배포
+
+관리형과 전체판의 기본 검사 동작과 권한을 유지한다. [추가 검토](vmodel-skill/references/review.md)는 두 배포 형태 모두 저장 근거를 읽는다. 정식 버전에서 다음 절의 1.5.5 명령 경로와 브랜치를 1.6.0으로 바꿔 실행한다. 1.4.0과 1.5.1의 이전 설치본은 그대로 사용한다.
+
+1. 공개 소스에서 현황판과 고지를 다시 빌드해 대조하고 브라우저 시험을 실행한다. 설치 ZIP 지문은 `validation/v1.6.0/launcher_probe.py`의 EXPECTED와 일치해야 한다.
+2. `python3 -B validation/v1.6.0/build_local.py`로 두 ZIP과 Python 패키지를 검증한 뒤 업데이트 도구를 빌드한다. 이전 등록 도구와 1.5.5 도구로 전환 시험을 한다.
+3. GitHub의 release/v1.6.0에서 전체 패키징과 세 운영체제 실행기를 확인한다. 설치 ZIP의 설계 검토가 예제의 제품 완료를 거부하는지도 확인한다.
+4. 공개 자산과 Git 태그가 검증본과 일치하면 해당 태그에서 Python 패키지 지문 두 개로 PyPI 게시를 실행한다. 내려받은 두 패키지로 각각 새 환경에서 검사기와 현황판, 검토 명령을 확인한다.
+
 ## v1.5.5 검증과 업데이트
 
 관리형은 기존 관리 형식 4와 권한을 유지한다. 수업 예제의 저장 자료를 포함하고 실행기와 예제 어댑터는 전체판에만 넣는다. 관리형 진입점과 전체판 진입점은 같은 버전을 사용한다. [확인 절차](README.updates.md)를 참고한다.

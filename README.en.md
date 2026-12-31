@@ -4,9 +4,11 @@
 
 ![V-Model Skill · From a goal to a testable design](docs/images/banner.en.svg)
 
+[Review in 1.6.0](vmodel-skill/references/review.md) adds optional domain questions, linked design documents, CI checks and Cobertura comparisons.
+
 **Describe the outcome you need. Your AI asks about the decisions that matter, then records what to build first and how to verify each step in `design.md`.**
 
-[Quick start](#start) · [Installation](#installation) · [Example design](examples/handover.en.md) · [Checker](#verification)　|　[v1.5.5](https://github.com/GIY0201/V-model-skill/releases/tag/v1.5.5) · [MPL-2.0](LICENSE)
+[Quick start](#start) · [Installation](#installation) · [Example design](examples/handover.en.md) · [Checker](#verification)　|　[v1.6.0](https://github.com/GIY0201/V-model-skill/releases/tag/v1.6.0) · [MPL-2.0](LICENSE)
 
 One skill works for a standalone app or a system that combines sensors, firmware, and software. You can start in a chat without installing GitHub Spec Kit.
 
@@ -14,7 +16,7 @@ One skill works for a standalone app or a system that combines sensors, firmware
 
 The [worked example in Korean](vmodel-skill/examples/lesson.ko.md) shows how to distinguish a new trial from saved evidence. Use `"exact": true` to reject extra and repeated events.
 
-**v1.5.5**　Enrolled 1.5.1, 1.5.2 and 1.5.4 installations receive the managed ZIP at their next regular check. It preserves legacy verdicts and exit codes for records without a behavior plan and flags the missing verification. Use `--require-assurance` before reporting completion. The full ZIP and Python package include `--run` and enforce behavior checks by default at final review. [Verification](vmodel-skill/references/assurance.md) · [Automatic updates](README.updates.md)
+**v1.6.0**　Enrolled 1.5.1, 1.5.2, 1.5.4 and 1.5.5 installations receive the managed ZIP at their next regular check. It preserves legacy verdicts and exit codes for records without a behavior plan and flags the missing verification. Use `--require-assurance` before reporting completion. The full ZIP and Python package include `--run` and enforce behavior checks by default at final review. [Verification](vmodel-skill/references/assurance.md) · [Automatic updates](README.updates.md)
 
 **Continuing within the approved scope**　When you request the full implementation, the AI verifies each step and continues with authorized fixes and retests. Progress reports require no fresh approval. A review checkpoint pauses the work. If only a specific acceptance decision is pending, independent work can continue. [Examples in Korean](vmodel-skill/references/execution-modes.md)
 
@@ -24,12 +26,12 @@ The [worked example in Korean](vmodel-skill/examples/lesson.ko.md) shows how to 
 
 **v1.4.0**　Explore architecture, behavior and test evidence in the Korean dashboard. [Connect project recording](vmodel-skill/references/progress.md) to hand off work between AI tools.
 
-[Managed ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.5/vmodel-skill-v1.5.5.zip) · [Full ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.5/vmodel-skill-full-v1.5.5.zip) · [PyPI](https://pypi.org/project/vmodel-skill/1.5.5/) · [Python wheel](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.5/vmodel_skill-1.5.5-py3-none-any.whl)
+[Managed ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.6.0/vmodel-skill-v1.6.0.zip) · [Full ZIP](https://github.com/GIY0201/V-model-skill/releases/download/v1.6.0/vmodel-skill-full-v1.6.0.zip) · [PyPI](https://pypi.org/project/vmodel-skill/1.6.0/) · [Python wheel](https://github.com/GIY0201/V-model-skill/releases/download/v1.6.0/vmodel_skill-1.6.0-py3-none-any.whl)
 
 The Python package is optional. Install it from PyPI in a fresh virtual environment and locate the skill with `vmodel-skill path`. Registering the skill with an AI tool and connecting a project are separate steps.
 
 ```sh
-python -m pip install vmodel-skill==1.5.5
+python -m pip install vmodel-skill==1.6.0
 vmodel-skill path
 ```
 
@@ -89,13 +91,13 @@ In an irrigation system, a visual check may be enough for a display color. A pum
 
 ## Installation
 
-**Optional automatic updates**　Download the [updater](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.5/skill-updater.pyz). In the download folder, run `python3 -I skill-updater.pyz enable` once to install or enroll your user copy for daily compatible stable updates. Use `py -3` on Windows. Requires Python 3.9+. Project copies stay pinned. [Migration and rollback (Korean)](README.updates.md)
+**Optional automatic updates**　Download the [updater](https://github.com/GIY0201/V-model-skill/releases/download/v1.6.0/skill-updater.pyz). In the download folder, run `python3 -I skill-updater.pyz enable` once to install or enroll your user copy for daily compatible stable updates. Use `py -3` on Windows. Requires Python 3.9+. Project copies stay pinned. [Migration and rollback (Korean)](README.updates.md)
 
 **For chat**, follow [Start](#start). Python is optional. To resume elsewhere, bring the skill instructions and the latest design record.
 
 **For coding agents**, install the folder in your project.
 
-1. Download and extract [vmodel-skill-v1.5.5.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.5.5/vmodel-skill-v1.5.5.zip). For the examples and tests, get the [source archive for this version](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.5.5.zip).
+1. Download and extract [vmodel-skill-v1.6.0.zip](https://github.com/GIY0201/V-model-skill/releases/download/v1.6.0/vmodel-skill-v1.6.0.zip). For the examples and tests, get the [source archive for this version](https://github.com/GIY0201/V-model-skill/archive/refs/tags/v1.6.0.zip).
 2. Copy the entire `vmodel-skill/` folder into one of the locations below.
 
 **Upgrading**　Back up local changes and move the old skill folder or link out of both project and user skill directories. Install only `vmodel-skill/` from the new ZIP and open a new session. Keep your existing `design.md`.

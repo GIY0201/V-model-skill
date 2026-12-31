@@ -104,7 +104,7 @@ class PublicExamples(unittest.TestCase):
         prerelease = "rc" in candidate
         channel = "candidate" if prerelease else "stable"
         self.assertIn(f'  channel: "{channel}"', source.split("\n---\n", 1)[0].splitlines())
-        tag = "v1.5.4" if prerelease else "v"+candidate
+        tag = "v1.5.5" if prerelease else "v"+candidate
         repo = "https://github.com/GIY0201/V-model-skill"
         releases = repo + "/releases"
         for lang, readme in LANGUAGES.items():

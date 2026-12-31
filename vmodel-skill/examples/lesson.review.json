@@ -1,0 +1,16 @@
+{
+  "project": "example-lesson",
+  "profiles": ["systems"],
+  "objectives": {
+    "order": {
+      "stage": "implement",
+      "reference": "lesson.ko.md / V-order",
+      "question": "본문을 읽은 뒤 설명이 표시되기 전에 문제가 먼저 노출되지 않는가?",
+      "refs": ["D-reader", "V-order"],
+      "tasks": ["M-show"]
+    }
+  },
+  "coverage": {
+    "lesson.py": {"component": "D-reader", "lines": 80, "branches": 50}
+  }
+}

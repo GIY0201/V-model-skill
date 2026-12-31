@@ -513,12 +513,14 @@ def compare(
     final=False,
     completion=False,
     strict=False,
+    review_context=False,
 ):
     live = {}
     local = Path(__file__).with_name("progress.py")
     if local.is_file():
         live, linked = load_module("progress").compare(record, doc, raw, reader)
         facts_path = facts_path or linked
+    snapshot = load_facts(facts_path)
     result = evaluate(
         doc,
         old,
@@ -528,11 +530,15 @@ def compare(
         raw=raw,
         old_raw=old_raw,
         completion=completion,
-        facts=load_facts(facts_path),
+        facts=snapshot,
         live=live,
         strict=strict,
     )
     result["context"]["digest"] = hashlib.sha256(raw.encode()).hexdigest()
+    if review_context:
+        state = reader.parse(raw, doc)[0]
+        result["context"]["configuration"] = engine.configuration(doc, state, snapshot or {})
+        result["context"]["reviewed"] = (snapshot or {}).get("reviewed") is True
     review = assurance.weakened(old, doc)
     result["verification"] = dict(mode="replay", executed=False, reviewRequired=review)
     if "assurance" not in doc:

@@ -260,7 +260,7 @@ class Updater(unittest.TestCase):
     def test_compatible_release_updates_install_but_symlink_install_path_is_rejected(self):
         self.enroll()
         name = next(iter(self.m.entries))
-        new_meta = dict(self.m.entries[name]["meta"], version="1.5.6", sha256="b" * 64)
+        new_meta = dict(self.m.entries[name]["meta"], version="1.6.1", sha256="b" * 64)
         new_files = {"SKILL.md": b"synthetic compatible update"}
         with patch("packages.latest", return_value=(new_meta, new_files)):
             result = self.m.update(name, "run")
@@ -478,7 +478,7 @@ class Updater(unittest.TestCase):
             patch("manager.unchanged", side_effect=verify),
             patch(
                 "packages.latest",
-                return_value=(dict(prior["meta"], version="1.5.6"), {"SKILL.md": b"candidate"}),
+                return_value=(dict(prior["meta"], version="1.6.1"), {"SKILL.md": b"candidate"}),
             ),
         ):
             failed = self.m.update(name, "run")
@@ -488,13 +488,13 @@ class Updater(unittest.TestCase):
 
     def test_downgrade_and_prerelease_do_not_request_assets(self):
         meta, _, _ = updater.bootstrap(self.program, None)
-        for tag in ("v1.4.0", "v1.5.0", "v1.5.1", "v1.5.2", "v1.5.3", "v1.5.4", "v1.5.5", "v1.5.6rc1", "v2.0.0", "v1.5.6"):
-            release = dict(draft=False, prerelease=tag == "v1.5.6", tag_name=tag)
+        for tag in ("v1.4.0", "v1.5.0", "v1.5.1", "v1.5.2", "v1.5.3", "v1.5.4", "v1.5.5", "v1.6.0", "v1.6.1rc1", "v2.0.0", "v1.6.1"):
+            release = dict(draft=False, prerelease=tag == "v1.6.1", tag_name=tag)
             with (
                 self.subTest(tag=tag),
                 patch("packages.fetch", return_value=json.dumps(release).encode()) as fetch,
             ):
-                if tag in ("v1.4.0", "v1.5.0", "v1.5.1", "v1.5.2", "v1.5.3", "v1.5.4", "v1.5.5"):
+                if tag in ("v1.4.0", "v1.5.0", "v1.5.1", "v1.5.2", "v1.5.3", "v1.5.4", "v1.5.5", "v1.6.0"):
                     self.assertIsNone(packages.latest(meta))
                 else:
                     with self.assertRaises(packages.Hold):
